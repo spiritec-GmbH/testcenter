@@ -16,6 +16,7 @@
 - Tests starten nach dem Hochladen von Dateien in einen Arbeitsbereich wieder schnell. Bisher kannte die Datenbank die neuen Dateien oft noch nicht und wählte für den Start eines Tests einen ungünstigen Weg: In unseren Lasttests dauerte er 140 statt 5 Millisekunden, und beim gleichzeitigen Start vieler Testpersonen war die Datenbank damit voll ausgelastet.
 - Speichern belastet die Datenbank weniger: Bearbeitungsstand und Antworten brauchen pro Anfrage zwei statt fünf Datenbankabfragen und nur noch einen Commit.
 - Das Backend braucht für jede Anfrage deutlich weniger Rechenzeit. Bei vielen gleichzeitigen Testpersonen antwortet es dadurch länger schnell und verkraftet mehr Testpersonen auf derselben Hardware.
+- Ist der Broadcaster nicht erreichbar oder überlastet, wartet das Backend höchstens 1 Sekunde auf den Verbindungsaufbau und insgesamt höchstens 2 Sekunden auf eine Antwort (bisher 5 Sekunden). Anmeldungen und andere Anfragen, die den Broadcaster aufrufen, bleiben dadurch nicht so lange hängen und belegen das Backend kürzer.
 - Wer die Seite während eines Tests neu lädt oder einen begonnenen Test fortsetzt, gelangt schneller zurück in den Test. Der Browser holt Bearbeitungsstand und Antworten aller Aufgaben mit einer einzigen Anfrage; bisher stellte er eine Anfrage pro Aufgabe. Das entlastet auch Server und Datenbank. Der erste Start wird ebenfalls schneller, wenn Aufgaben ihren Inhalt direkt in der Unit-XML enthalten.
 
 ## Fehlerbehebungen
