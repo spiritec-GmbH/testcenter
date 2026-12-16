@@ -16,7 +16,6 @@
     "slim/psr7": "^1.8.0",
     "slim/slim": "^4.15.3",
     "tecnickcom/tcpdf": "^6.11.4",
-    "ext-apache": "*",
     "ext-curl": "*",
     "ext-dom": "*",
     "ext-json": "*",

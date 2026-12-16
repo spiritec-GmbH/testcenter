@@ -28,7 +28,8 @@ export default defineConfig({
           { text: 'Configuration', link: '/pages/config-prod' },
           { text: 'S3 Storage', link: '/pages/storage-s3' },
           { text: 'CDN', link: '/pages/cdn' },
-          { text: 'Connection Pooling', link: '/pages/scaling-connection-pooling' }
+          { text: 'Connection Pooling', link: '/pages/scaling-connection-pooling' },
+          { text: 'PHP-FPM', link: '/pages/scaling-php-fpm' }
         ]
       },
       {
