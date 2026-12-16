@@ -9,6 +9,8 @@
 ## Betrieb & Schnittstellen
 
 - Response bei der Übersicht enthält mit `loginMode` den Anmeldemodus. Bei Admin-Sitzungen ist der Wert `null`.
+- Neue Variable `DB_PERSISTENT_CONNECTIONS` (Helm: `config.db.persistentConnections`, Standard `false`): Jeder Backend-Prozess hält seine Datenbankverbindung über Anfragen hinweg offen, statt für jede Anfrage eine neue aufzubauen. Dafür belegt er dauerhaft eine Verbindung; die Zahl der Backend-Instanzen mal der Prozesse je Instanz muss unter `max_connections` von PostgreSQL (500) bleiben. Siehe [Connection Pooling](https://pages.cms.hu-berlin.de/iqb/testcenter/pages/scaling-connection-pooling.html).
+- Das Backend verwendet keine benannten Prepared Statements mehr und funktioniert damit auch hinter einem Connection-Pooler im Transaktionsmodus wie PgBouncer. Parameter bindet weiterhin der Datenbankserver.
 
 # 19.2.0
 

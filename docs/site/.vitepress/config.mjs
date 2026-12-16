@@ -26,7 +26,8 @@ export default defineConfig({
         items: [
           { text: 'Installation and Update', link: '/pages/installation-prod' },
           { text: 'Configuration', link: '/pages/config-prod' },
-          { text: 'S3 Storage', link: '/pages/storage-s3' }
+          { text: 'S3 Storage', link: '/pages/storage-s3' },
+          { text: 'Connection Pooling', link: '/pages/scaling-connection-pooling' }
         ]
       },
       {
