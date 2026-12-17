@@ -8,7 +8,9 @@ constant stream of connects and disconnects. This page describes the two setting
 - **PgBouncer:** a connection pooler between the backend and PostgreSQL, so that many backend connections share a
   small number of PostgreSQL connections.
 
-Both are optional and off by default.
+Both are optional. With Docker Compose, new installations use persistent connections, as `.env.prod-template` switches
+them on. Existing installations add `DB_PERSISTENT_CONNECTIONS=true` to their `.env.prod`. In the Helm chart they are off
+by default. PgBouncer is off by default everywhere.
 
 ## Persistent connections
 
