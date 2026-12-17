@@ -22,9 +22,10 @@ DB_USER=iqb_tba_db_user
 DB_PASSWORD=<generated during installation>
 ```
 
-The installation generates the password randomly. Host and port are not configurable: the backend always reaches the
-database as `db` on port 5432. The `POSTGRES_*` variables that the database image expects are derived from the three
-settings above; do not set them yourself.
+The installation generates the password randomly. The backend reaches the database as `db` on port 5432. `DB_HOST` only
+needs to be changed to put the optional connection pooler in between, see
+[Connection Pooling](./scaling-connection-pooling.md). The `POSTGRES_*` variables that the database image expects are
+derived from the three settings above; do not set them yourself.
 
 `DB_PASSWORD` is only applied while the database is being created, during the very first start. Changing it in
 `.env.prod` afterwards does not change the password in the existing database, and the backend can no longer log in.
