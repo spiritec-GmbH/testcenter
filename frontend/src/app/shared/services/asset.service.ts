@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Inject, Injectable } from '@angular/core';
 import {
   combineLatest, distinctUntilChanged, Observable, ReplaySubject, switchMap
 } from 'rxjs';
@@ -8,6 +8,7 @@ import { MessageService } from '@shared/services/message.service';
 import { MainDataService } from '@shared/services/maindata/maindata.service';
 import { ThemeService } from './theme.service';
 import { FileServerService } from './file-server.service';
+import { ASSET_BASE_URL } from '../asset-base-url';
 
 const DEFAULT_ASSETS: Record<AssetSlotName, string> = {
   logo: 'assets/images/IQB-Logo-2025.png',
@@ -47,7 +48,8 @@ export class AssetService {
   constructor(private backendService: BackendService, private messageService: MessageService,
               mainDataService: MainDataService,
               private themeService: ThemeService,
-              private fileServerService: FileServerService) {
+              private fileServerService: FileServerService,
+              @Inject(ASSET_BASE_URL) private assetBaseUrl: string) {
     this.assetSlots$ = combineLatest([this.assetSlotsSubject, themeService.activeTheme$])
       .pipe(map(([assetSlots]) => assetSlots));
     // Assignments depend on the login (login before group before global), so they follow its token.
@@ -147,10 +149,8 @@ export class AssetService {
       return this.toAbsolute(assetSlotUrl);
     }
     // Fallback case. Checks the theme for an image and then uses the general fallback assets defined above.
-    return (
-      this.themeService.getActiveTheme().imagePaths?.[slotName] ||
-      DEFAULT_ASSETS[slotName]
-    );
+    const path = this.themeService.getActiveTheme().imagePaths?.[slotName] || DEFAULT_ASSETS[slotName];
+    return `${this.assetBaseUrl}${path}`;
   }
 
   toAbsolute(url: string): string {

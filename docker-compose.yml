@@ -61,6 +61,8 @@ services:
       # allowed in the Content Security Policy: the address browsers load test files from in S3 mode, by default the
       # S3 API address for browsers (the backend falls back to S3_ENDPOINT the same way)
       S3_PUBLIC_ORIGIN: ${S3_PUBLIC_ORIGIN:-${S3_PUBLIC_ENDPOINT:-${S3_ENDPOINT:-}}}
+      CDN_URL: ${CDN_URL:-}
+      CDN_CACHE_SECONDS: ${CDN_CACHE_SECONDS:-1800}
     logging:
       options:
         <<: *env-logging-conf

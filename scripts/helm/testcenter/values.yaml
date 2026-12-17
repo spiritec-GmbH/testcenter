@@ -111,6 +111,14 @@ config:
     # or put a connection pooler such as PgBouncer in front of PostgreSQL.
     persistentConnections: false
 
+  # -- Pull CDN that browsers load the static files of the frontend from
+  # The CDN has to fetch the files from the address of this Testcenter. See docs/site/pages/cdn.md.
+  cdn:
+    # -- Address of the CDN, e.g. https://cdn.example.com. Empty: no CDN.
+    url: ""
+    # -- How long the CDN keeps files whose name stays the same when their content changes, in seconds
+    cacheSeconds: 1800
+
   fileServer:
     # -- Enable Redis caching for file server operations (experimental!)
     # When enabled, all uploaded static files are cached in Redis to improve performance.

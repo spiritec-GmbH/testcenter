@@ -1,11 +1,12 @@
 import {
-  Component, computed, EventEmitter, Input, OnInit, Output, Signal, signal, WritableSignal
+  Component, computed, EventEmitter, inject, Input, OnInit, Output, Signal, signal, WritableSignal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MainDataService } from '@shared/services/maindata/maindata.service';
 import { CodeInputType } from '@app/app.interfaces';
+import { ASSET_BASE_URL } from '@shared/asset-base-url';
 
 @Component({
   selector: 'tc-code-keypad-form',
@@ -32,13 +33,15 @@ export class FabFormComponent implements OnInit {
     9: 'change_history'
   };
 
+  private readonly altIconsUrl = `${inject(ASSET_BASE_URL)}assets/icons/code_input_alt`;
+
   readonly altButtonIcons: { [key: number]: string } = {
-    1: 'assets/icons/code_input_alt/apple.png',
-    2: 'assets/icons/code_input_alt/house.png',
-    3: 'assets/icons/code_input_alt/cup.png',
-    4: 'assets/icons/code_input_alt/sun.png',
-    5: 'assets/icons/code_input_alt/book.png',
-    6: 'assets/icons/code_input_alt/eye.png'
+    1: `${this.altIconsUrl}/apple.png`,
+    2: `${this.altIconsUrl}/house.png`,
+    3: `${this.altIconsUrl}/cup.png`,
+    4: `${this.altIconsUrl}/sun.png`,
+    5: `${this.altIconsUrl}/book.png`,
+    6: `${this.altIconsUrl}/eye.png`
   };
 
   activeIconSet: { [key: number]: string } = this.buttonIcons;
