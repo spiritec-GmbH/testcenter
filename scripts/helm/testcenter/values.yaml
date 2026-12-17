@@ -116,6 +116,9 @@ config:
   cdn:
     # -- Address of the CDN, e.g. https://cdn.example.com. Empty: no CDN.
     url: ""
+    # -- Load the files of the tests (players, units, media) from the CDN too
+    # Has no effect with the object store or without the file server.
+    testFiles: false
     # -- How long the CDN keeps files whose name stays the same when their content changes, in seconds
     cacheSeconds: 1800
 

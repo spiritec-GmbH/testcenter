@@ -8,6 +8,8 @@ Testcenter when many test-takers start at the same time. It is off by default an
 |---|---|---|---|
 | JavaScript, styles, fonts (with a hash in the file name) | CDN | one year | one year |
 | Images and icons in `assets/` | CDN | `CDN_CACHE_SECONDS` | checked on every use |
+| Files of the tests: players, units, media (only with `CDN_TEST_FILES=true`) | CDN | `CDN_CACHE_SECONDS` | checked on every use |
+| Images uploaded by the superadmin (only with `CDN_TEST_FILES=true`) | CDN | one year | one year |
 | `index.html`, the API, WebSocket, the worker for the login protection | Testcenter | – | – |
 
 The session token (`AuthToken`) is sent only to the API, never to the CDN.
@@ -17,20 +19,41 @@ The session token (`AuthToken`) is sent only to the API, never to the CDN.
 1. Create a pull zone (also called distribution or pull CDN) at the provider. Its origin is the address of the
    Testcenter, e.g. `https://testcenter.example.org`.
 2. Check the [requirements](#requirements-for-the-cdn) below.
-3. Set the address of the CDN in `.env.prod`, without a path, and restart with `make testcenter-restart`:
+3. Set the address of the CDN in `.env.prod`, without a path, and apply it with `make testcenter-up`
+   (`make testcenter-restart` does not read the changed settings):
 
    ```
    CDN_URL=https://cdn.example.com
+   CDN_TEST_FILES=false
    CDN_CACHE_SECONDS=1800
    ```
 
-   With Helm: `config.cdn.url` and `config.cdn.cacheSeconds`.
+   With Helm: `config.cdn.url`, `config.cdn.testFiles` and `config.cdn.cacheSeconds`.
 4. Open the Testcenter and check in the network tab of the browser's developer tools that the `.js` and `.css` files
    come from the CDN. If they are blocked, the console names the reason.
 
 The CDN needs its own host name. `CDN_URL` must start with `https://` if the Testcenter is reached via HTTPS, because
 browsers block the files otherwise. If `CDN_URL` is not a valid address, the frontend container does not start and its
 log says why.
+
+## Files of the tests
+
+With `CDN_TEST_FILES=true` browsers load the players, units and media of the tests from the CDN as well. Read the
+following before you switch it on:
+
+- The contents of the tests are then stored at the provider of the CDN, for `CDN_CACHE_SECONDS` after they were last
+  fetched from the Testcenter.
+- The address of each file contains a token of the test-takers' group. The Testcenter checks it whenever the CDN fetches
+  a file, so without a valid token nobody gets a file. Whoever knows the full address can load a file the CDN has already
+  stored for up to `CDN_CACHE_SECONDS` after the token has become invalid. The provider sees these addresses too.
+- Every group has its own token, so the CDN fetches each file once per group.
+- A file replaced during a test reaches browsers only after up to `CDN_CACHE_SECONDS`. To have it at once, clear the
+  cache of the CDN.
+
+It has no effect in two cases, and the files are then loaded as without a CDN:
+
+- with [S3 storage](./storage-s3.md), because browsers load the files from the bucket there;
+- with `FILE_SERVER_ENABLED=false`, because the files then come from the API.
 
 ## Requirements for the CDN
 
@@ -59,7 +82,7 @@ Remove your own `Cache-Control` rules from the reverse proxy in front of the Tes
 ## Consequences
 
 - If the CDN fails, the Testcenter cannot be used; browsers do not fall back to the Testcenter's own server. To work
-  without the CDN, set `CDN_URL=` and restart.
+  without the CDN, set `CDN_URL=` and run `make testcenter-up`.
 - Networks that allow only certain addresses, such as those of schools, must allow the address of the CDN too.
 - The provider of the CDN sees the IP addresses of the test-takers. Clarify whether your data protection rules permit
   that.

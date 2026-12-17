@@ -87,6 +87,12 @@ spec:
             # with s3 the file-server asks the backend for redirects to the bucket instead of reading the data volume
             - name: STORAGE_DRIVER
               value: {{ if .Values.objectStore.enabled }}s3{{ else }}filesystem{{ end }}
+            - name: CDN_URL
+              value: {{ .Values.config.cdn.url | quote }}
+            - name: CDN_TEST_FILES
+              value: {{ .Values.config.cdn.testFiles | quote }}
+            - name: CDN_CACHE_SECONDS
+              value: {{ .Values.config.cdn.cacheSeconds | quote }}
           volumeMounts:
             {{- if not .Values.objectStore.enabled }}
             - name: backend-volume

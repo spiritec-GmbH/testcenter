@@ -4,9 +4,15 @@ if os.getenv("STORAGE_DRIVER") == 's3' then
   return ngx.exec('@s3_redirect')
 end
 
--- authenticated resources: keep shared/edge caches (e.g. a CDN) from storing them and
--- serving them on without re-checking the token; set for every path this handler serves
-ngx.header["Cache-Control"] = "private"
+-- authenticated resources: keep shared caches from storing them and serving them on without re-checking the token.
+-- The CDN of the Testcenter is the exception: it may keep them for a while, under their URL with the group token.
+-- Set for every path this handler serves.
+local cdn = require 'cdn'
+if cdn.active then
+  ngx.header["Cache-Control"] = "public, max-age=0, s-maxage=" .. cdn.cache_seconds
+else
+  ngx.header["Cache-Control"] = "private"
+end
 
 local includeFiles = os.getenv("REDIS_CACHE_FILES")
 

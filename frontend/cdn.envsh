@@ -13,3 +13,14 @@ if ! printf '%s' "$CDN_CACHE_SECONDS" | grep -qxE '[0-9]+'; then
   echo "CDN_CACHE_SECONDS must be a number, but is: $CDN_CACHE_SECONDS" >&2
   exit 1
 fi
+
+# Where browsers load the files of the tests from. file-server/auth/cdn.lua decides by the same rule.
+FILE_SERVER_PUBLIC_URL=/fs/
+if [ -n "$CDN_URL" ] && [ "$CDN_TEST_FILES" = true ]; then
+  if [ "$STORAGE_DRIVER" = s3 ]; then
+    echo "CDN_TEST_FILES has no effect with STORAGE_DRIVER=s3: browsers load the test files from the bucket." >&2
+  else
+    FILE_SERVER_PUBLIC_URL="$CDN_URL/fs/"
+  fi
+fi
+export FILE_SERVER_PUBLIC_URL

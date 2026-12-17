@@ -14,6 +14,9 @@ data:
     env REDIS_PASSWORD;
     env REDIS_CACHE_FILES;
     env STORAGE_DRIVER;
+    env CDN_URL;
+    env CDN_TEST_FILES;
+    env CDN_CACHE_SECONDS;
 
     worker_processes auto; # The special value auto allows binding worker processes automatically to available CPUs
     worker_cpu_affinity auto; # The optional mask parameter can be used to limit the CPUs available for automatic binding
@@ -51,6 +54,7 @@ data:
       source_charset utf-8;
       include mime.types;
       gzip on;
+      gzip_vary on; # caches must not give a compressed file to clients that cannot read it
       gzip_types # list from https://github.com/h5bp/server-configs-nginx/blob/main/h5bp/web_performance/compression.conf#L38
         application/atom+xml
         application/geo+json
@@ -111,6 +115,8 @@ data:
         server_tokens off; # removes the nginx version at least (removing the server-header at all is very difficult)
         listen 8080;
         listen [::]:8080;
+
+        header_filter_by_lua_file auth/headers.lua;
 
         location / {
           root $root;

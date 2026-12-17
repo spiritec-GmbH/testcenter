@@ -27,6 +27,12 @@ x-env-storage: &env-storage
   S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-}
   S3_URL_RENEWAL_INTERVAL: ${S3_URL_RENEWAL_INTERVAL:-}
 
+# Pull CDN browsers load files from; without CDN_URL the others are not read
+x-env-cdn: &env-cdn
+  CDN_URL: ${CDN_URL:-}
+  CDN_TEST_FILES: ${CDN_TEST_FILES:-false}
+  CDN_CACHE_SECONDS: ${CDN_CACHE_SECONDS:-1800}
+
 x-env-logging-conf: &env-logging-conf
   max-size: "200m"
   max-file: "10"
@@ -61,8 +67,8 @@ services:
       # allowed in the Content Security Policy: the address browsers load test files from in S3 mode, by default the
       # S3 API address for browsers (the backend falls back to S3_ENDPOINT the same way)
       S3_PUBLIC_ORIGIN: ${S3_PUBLIC_ORIGIN:-${S3_PUBLIC_ENDPOINT:-${S3_ENDPOINT:-}}}
-      CDN_URL: ${CDN_URL:-}
-      CDN_CACHE_SECONDS: ${CDN_CACHE_SECONDS:-1800}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-filesystem}
+      <<: *env-cdn
     logging:
       options:
         <<: *env-logging-conf
@@ -76,7 +82,7 @@ services:
     depends_on:
       - cache-server
     environment:
-      <<: *env-redis
+      <<: [ *env-redis, *env-cdn ]
       # with s3 the file-server asks the backend for redirects to the bucket instead of reading the data volume
       STORAGE_DRIVER: ${STORAGE_DRIVER:-filesystem}
     volumes_from:
