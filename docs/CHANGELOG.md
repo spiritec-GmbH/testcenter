@@ -1,5 +1,9 @@
 # next
 
+## Änderungen
+
+- Wer die Seite während eines Tests neu lädt oder einen begonnenen Test fortsetzt, gelangt schneller zurück in den Test. Der Browser holt Bearbeitungsstand und Antworten aller Aufgaben mit einer einzigen Anfrage; bisher stellte er eine Anfrage pro Aufgabe. Das entlastet auch Server und Datenbank. Der erste Start wird ebenfalls schneller, wenn Aufgaben ihren Inhalt direkt in der Unit-XML enthalten.
+
 ## Fehlerbehebungen
 
 - Blockzeiten mit Sekundenanteil (etwa `<TimeMax minutes="2.5"/>`) laufen nach dem Neuladen der Seite mit der verbleibenden Zeit weiter, die Warnungen aus `unit_time_left_warnings` erscheinen, und die Anzeige zeigt keine Werte wie `0:60`. Die Zeit wird dabei auf ganze Sekunden gerundet. Bisher begann die Zeit nach dem Neuladen wieder von vorn, weil sie nur beim Start gespeichert wurde. (#1705)
@@ -8,6 +12,7 @@
 
 ## Betrieb & Schnittstellen
 
+- Neuer Endpunkt `GET /test/{test_id}/units`: Er liefert Definitionen, Bearbeitungsstand und Antworten aller Aufgaben eines Tests. `GET /test/{test_id}/unit/{unit_name}` ist veraltet, das Frontend verwendet ihn nicht mehr.
 - Response bei der Übersicht enthält mit `loginMode` den Anmeldemodus. Bei Admin-Sitzungen ist der Wert `null`.
 - Neue Variable `DB_PERSISTENT_CONNECTIONS` (Helm: `config.db.persistentConnections`, Standard `false`): Eingeschaltet hält jeder Backend-Prozess seine Datenbankverbindung über Anfragen hinweg offen, statt für jede Anfrage eine neue aufzubauen. Dafür belegt er dauerhaft eine Verbindung; die Zahl der Backend-Instanzen mal der Prozesse je Instanz muss unter `max_connections` von PostgreSQL (500) bleiben. Neue Installationen mit Docker Compose schalten sie über `.env.prod-template` ein; bestehende ergänzen `DB_PERSISTENT_CONNECTIONS=true` in `.env.prod`. Siehe [Connection Pooling](https://pages.cms.hu-berlin.de/iqb/testcenter/pages/scaling-connection-pooling.html).
 - Das Backend verwendet keine benannten Prepared Statements mehr und funktioniert damit auch hinter einem Connection-Pooler im Transaktionsmodus wie PgBouncer. Parameter bindet weiterhin der Datenbankserver.

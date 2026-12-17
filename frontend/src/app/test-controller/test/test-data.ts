@@ -1,7 +1,7 @@
 import { of } from 'rxjs';
 import {
   LoadingProgress,
-  TestDataResourcesMap, Testlet, TestStateKey, Unit, UnitData
+  TestDataResourcesMap, Testlet, TestStateKey, Unit, UnitsData
 } from '../interfaces/test-controller.interfaces';
 // eslint-disable-next-line import/extensions
 import { BookletConfig } from '../../shared/shared.module';
@@ -57,51 +57,50 @@ export const TestBookletXmlVariants = {
   withMissingUnitContent: TestBookletXML
 } as const;
 
-export const TestUnitsFromBackend: { [unitId: string]: UnitData } = {
-  u1: {
-    dataParts: { all: 'data from a previous session' },
-    state: {},
-    definition: 'the unit (1) definition itself',
-    unitResponseType: 'the-data-type',
-    definitionType: 'plaintext'
+export const TestUnitsFromBackend: UnitsData = {
+  definitions: {
+    U1: { definition: 'the unit (1) definition itself', definitionType: 'plaintext' },
+    U2: { definition: '', definitionType: 'ANOTHER-PLAYER' },
+    U3: { definition: '', definitionType: 'ANOTHER-PLAYER' },
+    U4: { definition: 'the unit (4) definition itself', definitionType: 'ANOTHER-PLAYER' },
+    U5: { definition: 'the unit (5) definition itself', definitionType: 'ANOTHER-PLAYER' }
   },
-  u2: {
-    dataParts: { all: 'data from a previous session' },
-    state: {
-      PRESENTATION_PROGRESS: 'some',
-      CURRENT_PAGE_ID: '1',
-      CURRENT_PAGE_NR: 1
+  saved: {
+    u1: {
+      dataParts: { all: 'data from a previous session' },
+      state: {},
+      unitResponseType: 'the-data-type'
     },
-    definition: '',
-    unitResponseType: 'the-data-type',
-    definitionType: 'ANOTHER-PLAYER'
-  },
-  u3: {
-    dataParts: { all: 'data from a previous session' },
-    state: {
-      RESPONSE_PROGRESS: 'complete'
+    u2: {
+      dataParts: { all: 'data from a previous session' },
+      state: {
+        PRESENTATION_PROGRESS: 'some',
+        CURRENT_PAGE_ID: '1',
+        CURRENT_PAGE_NR: 1
+      },
+      unitResponseType: 'the-data-type'
     },
-    definition: '',
-    unitResponseType: 'the-data-type',
-    definitionType: 'ANOTHER-PLAYER'
-  },
-  u4: {
-    dataParts: { all: 'data from a previous session' },
-    state: {
-      CURRENT_PAGE_ID: '2'
+    u3: {
+      dataParts: { all: 'data from a previous session' },
+      state: {
+        RESPONSE_PROGRESS: 'complete'
+      },
+      unitResponseType: 'the-data-type'
     },
-    definition: 'the unit (4) definition itself',
-    unitResponseType: 'the-data-type',
-    definitionType: 'ANOTHER-PLAYER'
-  },
-  u5: {
-    dataParts: { all: 'data from a previous session' },
-    state: {},
-    definition: 'the unit (5) definition itself',
-    unitResponseType: 'the-data-type',
-    definitionType: 'ANOTHER-PLAYER'
+    u4: {
+      dataParts: { all: 'data from a previous session' },
+      state: {
+        CURRENT_PAGE_ID: '2'
+      },
+      unitResponseType: 'the-data-type'
+    },
+    u5: {
+      dataParts: { all: 'data from a previous session' },
+      state: {},
+      unitResponseType: 'the-data-type'
+    }
   }
-} as const;
+};
 
 export const TestPlayers = {
   'Resource/A-PLAYER.HTML': 'a player',

@@ -77,10 +77,74 @@ paths:
               schema:
                 $ref: './components.spec.yml#/components/schemas/error'
 
+  /test/{test_id}/units:
+    get:
+      summary: get all units of a test
+      description: |-
+        Retrieves what is needed to start or resume a test for all of its units at once.
+
+        `definitions` maps the id of each unit in the booklet to its definition. `definition` is empty if the unit refers
+        to a file (`DefinitionRef`); `[GET] /test/{test_id}` lists those files in `resources`. `definitionType` is the id
+        of the player.
+
+        `saved` maps the alias of a unit in the booklet (its id, if it has no alias) to the state and the responses saved
+        for it. Units for which nothing is saved yet are missing.
+      tags:
+        - run test
+      parameters:
+        - in: header
+          name: AuthToken
+          description: auth-token for test-user
+          example: "p:0000000000000.00000000000"
+          required: true
+        - in: path
+          name: test_id
+          description: id of a executed test
+          example: 1
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Definitions and saved data of the units
+          content:
+            application/json:
+              example:
+                definitions:
+                  UNIT.SAMPLE: { definition: "", definitionType: "verona-player-simple-6.0" }
+                  UNIT.SAMPLE-2: { definition: "(content of Sample Unit 2)", definitionType: "verona-player-simple-6.0" }
+                saved:
+                  UNIT.SAMPLE:
+                    state: { PRESENTATIONCOMPLETE: "yes" }
+                    dataParts:
+                      all: "{\"name\":\"Sam Sample\",\"age\":34}"
+                    unitResponseType: "example-data-format"
+        "401":
+          description: Not authenticated
+          content:
+            text/html:
+              schema:
+                $ref: './components.spec.yml#/components/schemas/error'
+        "403":
+          description: Forbidden
+          content:
+            text/html:
+              schema:
+                $ref: './components.spec.yml#/components/schemas/error'
+        "500":
+          description: Server Error
+          content:
+            text/html:
+              schema:
+                $ref: './components.spec.yml#/components/schemas/error'
+
   /test/{test_id}/unit/{unit_name}:
     get:
       summary: get a unit of a test
+      deprecated: true
       description: |-
+        Deprecated, use `/test/{test_id}/units`: it gets all units with one request.
+
         Retrieves a certain unit for a certain executed test - the booklet-file XML, last state and lock status.
 
         You can insert an optional parameter `/alias/{alias}` in the end to obtain data if unit is defined with
