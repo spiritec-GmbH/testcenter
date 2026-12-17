@@ -663,6 +663,62 @@ class WorkspaceDAO extends DAO {
     }
 
   /**
+   * The units in the booklet of a test.
+   * @return list<array{file: FileData, playerId: string, hasDefinitionFile: bool}>
+   */
+  public function getUnitsOfTest(int $testId): array {
+    $rows = $this->_(
+      "select
+          units.*,
+          players.id as player_id,
+          exists (
+            select 1
+            from file_relations as definitions
+            where definitions.workspace_id = units.workspace_id
+              and definitions.subject_name = units.name
+              and definitions.subject_type = 'Unit'
+              and definitions.relationship_type = 'isDefinedBy'
+          ) as has_definition_file
+        from tests
+          join files as booklets
+            on booklets.workspace_id = :ws_id
+              and booklets.type = 'Booklet'
+              and booklets.id = tests.file_id
+          join file_relations as contained
+            on contained.workspace_id = booklets.workspace_id
+              and contained.subject_name = booklets.name
+              and contained.subject_type = 'Booklet'
+              and contained.relationship_type = 'containsUnit'
+          join files as units
+            on units.workspace_id = contained.workspace_id
+              and units.name = contained.object_name
+              and units.type = 'Unit'
+              and units.is_valid = true
+          left join file_relations as uses_player
+            on uses_player.workspace_id = units.workspace_id
+              and uses_player.subject_name = units.name
+              and uses_player.subject_type = 'Unit'
+              and uses_player.relationship_type = 'usesPlayer'
+          left join files as players
+            on players.workspace_id = uses_player.workspace_id
+              and players.name = uses_player.object_name
+              and players.type = uses_player.object_type
+        where tests.id = :test_id",
+      [':ws_id' => $this->workspaceId, ':test_id' => $testId],
+      true
+    );
+
+    return array_map(
+      fn(array $row): array => [
+        'file' => $this->createFileData($row, []),
+        'playerId' => $row['player_id'] ?? '',
+        'hasDefinitionFile' => (bool) $row['has_definition_file']
+      ],
+      $rows
+    );
+  }
+
+  /**
    * Picks the widget to deliver for each model: the highest valid version. The workspace holds only one widget per
    * model, and its versions differ at least in major or minor, since those are part of a resource's id.
    * @return array<string, array{path: string, label: string}> model => widget

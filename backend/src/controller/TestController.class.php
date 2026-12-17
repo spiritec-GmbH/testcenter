@@ -90,6 +90,27 @@ class TestController extends Controller {
     ]);
   }
 
+  /** Everything the units of a test need on start, in one response, however many units there are. */
+  public static function getUnits(Request $request, Response $response): Response {
+    /** @var AuthToken $authToken */
+    $authToken = $request->getAttribute('AuthToken');
+    $testId = (int) $request->getAttribute('test_id');
+
+    // the maps are objects even when empty, so the frontend always gets a map
+    return $response->withJson([
+      'definitions' => (object) (new Workspace($authToken->getWorkspaceId()))->getUnitDefinitions($testId),
+      'saved' => (object) array_map(
+        static fn(array $unit): array => [
+          'state' => (object) $unit['state'],
+          'dataParts' => (object) $unit['dataParts'],
+          'unitResponseType' => $unit['dataType']
+        ],
+        self::testDAO()->getSavedUnitData($testId)
+      )
+    ]);
+  }
+
+  // Not used by the frontend any more, see getUnits().
   public static function getUnit(Request $request, Response $response): Response {
     /** @var AuthToken $authToken */
     $authToken = $request->getAttribute('AuthToken');
