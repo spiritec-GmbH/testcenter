@@ -8,6 +8,7 @@ class SystemConfig {
   public static string $database_password;
   public static int $database_port;
   public static string $database_user;
+  public static bool $database_persistentConnections = false;
   public static string $fileServer_url = "";
   public static string $broadcaster_url = "";
   public static string $cacheServer_host = "";
@@ -88,7 +89,14 @@ class SystemConfig {
   }
 
   /**
-   * @return array{name: string, host: string, port: int, user: string, password: string} the `database` section
+   * @return array{
+   *   name: string,
+   *   host: string,
+   *   port: int,
+   *   user: string,
+   *   password: string,
+   *   persistentConnections: bool
+   * } the `database` section
    */
   public static function readDatabaseEnvironment(): array {
     return [
@@ -96,7 +104,8 @@ class SystemConfig {
       'host' => self::stringEnv('DB_HOST'),
       'port' => (int) self::stringEnv('DB_PORT'),
       'user' => self::stringEnv('DB_USER'),
-      'password' => self::stringEnv('DB_PASSWORD')
+      'password' => self::stringEnv('DB_PASSWORD'),
+      'persistentConnections' => self::boolEnv('DB_PERSISTENT_CONNECTIONS')
     ];
   }
 
