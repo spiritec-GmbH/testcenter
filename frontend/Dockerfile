@@ -58,6 +58,7 @@ COPY --chown=nginx:root --chmod=755 frontend/cdn.envsh /docker-entrypoint.d/16-c
 ENV S3_PUBLIC_ORIGIN=""
 ENV CDN_URL=""
 ENV CDN_CACHE_SECONDS=1800
+ENV CDN_TEST_FILES=false
 
 EXPOSE 8080
 

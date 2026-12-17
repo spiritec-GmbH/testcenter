@@ -1,8 +1,8 @@
 # next
 
-## Statische Dateien über ein CDN
+## Dateien über ein CDN laden
 
-- Browser können JavaScript, Stylesheets, Schriften und Bilder des Testcenters von einem Pull-CDN laden. Das entlastet den Server, wenn viele Testpersonen gleichzeitig starten. Das CDN ist frei wählbar und standardmäßig ausgeschaltet. Siehe [CDN](https://pages.cms.hu-berlin.de/iqb/testcenter/pages/cdn.html).
+- Browser können JavaScript, Stylesheets, Schriften und Bilder des Testcenters von einem Pull-CDN laden. Das entlastet den Server, wenn viele Testpersonen gleichzeitig starten. Auf Wunsch kommen auch die Dateien der Tests (Player, Aufgaben, Medien) vom CDN. Das CDN ist frei wählbar und standardmäßig ausgeschaltet. Siehe [CDN](https://pages.cms.hu-berlin.de/iqb/testcenter/pages/cdn.html).
 
 ## Fehlerbehebungen
 
@@ -12,8 +12,9 @@
 
 ## Betrieb & Schnittstellen
 
-- Neue Variablen `CDN_URL` (Helm: `config.cdn.url`, Standard leer) und `CDN_CACHE_SECONDS` (Helm: `config.cdn.cacheSeconds`, Standard `1800`): `CDN_URL` ist die Adresse eines Pull-CDN, von der Browser die statischen Dateien des Frontends laden. `CDN_CACHE_SECONDS` legt fest, wie lange das CDN Dateien aus `assets/` behält. Eigene Regeln für `Cache-Control` im Reverse Proxy, etwa Traefik-Labels, müssen dafür entfallen, weil sie die Header des Testcenters ersetzen.
+- Neue Variablen `CDN_URL` (Helm: `config.cdn.url`, Standard leer), `CDN_TEST_FILES` (Helm: `config.cdn.testFiles`, Standard `false`) und `CDN_CACHE_SECONDS` (Helm: `config.cdn.cacheSeconds`, Standard `1800`): `CDN_URL` ist die Adresse eines Pull-CDN, von der Browser die statischen Dateien des Frontends laden. `CDN_TEST_FILES=true` lädt auch die Dateien der Tests von dort; mit S3-Speicher oder ohne File-Server hat es keine Wirkung. `CDN_CACHE_SECONDS` legt fest, wie lange das CDN die Testdateien und die Dateien aus `assets/` behält. Eigene Regeln für `Cache-Control` im Reverse Proxy, etwa Traefik-Labels, müssen dafür entfallen, weil sie die Header des Testcenters ersetzen.
 - JavaScript, Stylesheets und Schriften mit Hash im Dateinamen tragen jetzt auch ohne CDN `Cache-Control: public, max-age=31536000, immutable`. Browser fragen sie nach dem ersten Laden nicht erneut an.
+- Fehlerantworten des File-Servers tragen `Cache-Control: no-store`.
 - Response bei der Übersicht enthält mit `loginMode` den Anmeldemodus. Bei Admin-Sitzungen ist der Wert `null`.
 - Neue Variable `DB_PERSISTENT_CONNECTIONS` (Helm: `config.db.persistentConnections`, Standard `false`): Eingeschaltet hält jeder Backend-Prozess seine Datenbankverbindung über Anfragen hinweg offen, statt für jede Anfrage eine neue aufzubauen. Dafür belegt er dauerhaft eine Verbindung; die Zahl der Backend-Instanzen mal der Prozesse je Instanz muss unter `max_connections` von PostgreSQL (500) bleiben. Neue Installationen mit Docker Compose schalten sie über `.env.prod-template` ein; bestehende ergänzen `DB_PERSISTENT_CONNECTIONS=true` in `.env.prod`. Siehe [Connection Pooling](https://pages.cms.hu-berlin.de/iqb/testcenter/pages/scaling-connection-pooling.html).
 - Das Backend verwendet keine benannten Prepared Statements mehr und funktioniert damit auch hinter einem Connection-Pooler im Transaktionsmodus wie PgBouncer. Parameter bindet weiterhin der Datenbankserver.

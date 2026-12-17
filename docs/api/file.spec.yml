@@ -28,7 +28,10 @@ paths:
             type: string
       responses:
         "200":
-          description: The file
+          description: |
+            The file. The File-Server sends it with `Cache-Control: private`, or with
+            `public, max-age=0, s-maxage=<CDN_CACHE_SECONDS>` if browsers load the files of the tests through a CDN
+            (`CDN_TEST_FILES`). Its error responses carry `Cache-Control: no-store`.
           content:
             text/html;charset=utf-8:
               example: "(the file's content)"

@@ -15,7 +15,8 @@ platformBrowserDynamic(<StaticProvider[]>[
   },
   {
     provide: 'FILE_SERVER_URL',
-    useValue: environment.fileServerUrl
+    useValue: document.querySelector<HTMLMetaElement>('meta[name="file-server-url"]')?.content ??
+      environment.fileServerUrl
   },
   {
     provide: 'BACKEND_URL',
