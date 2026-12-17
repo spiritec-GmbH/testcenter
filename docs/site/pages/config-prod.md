@@ -43,6 +43,11 @@ Afterwards set the same value in `.env.prod` and restart the application with `m
 `make testcenter-connect-db` opens a `psql` prompt in the database container, for this and for any other database
 task. It works no matter what `DB_PASSWORD` says, because connections from inside the container need no password.
 
+## CDN
+
+Browsers can load the static files of the Testcenter from a CDN. `CDN_URL` in `.env.prod` switches it on, see
+[CDN](./cdn.md).
+
 ## Cache service
 
 The cache service is a Redis container (`cache-server`) inside the application's own network. It serves three purposes:

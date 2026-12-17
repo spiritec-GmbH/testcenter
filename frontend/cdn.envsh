@@ -1,0 +1,15 @@
+# Sourced by the entrypoint of the nginx image before it fills the variables into the nginx config. Checks the CDN
+# settings, as a wrong value would otherwise only show up as a blank page in the browsers.
+
+CDN_URL="${CDN_URL%/}"
+export CDN_URL
+
+if [ -n "$CDN_URL" ] && ! printf '%s' "$CDN_URL" | grep -qxE 'https?://[A-Za-z0-9.-]+(:[0-9]+)?'; then
+  echo "CDN_URL must look like https://cdn.example.com (no path), but is: $CDN_URL" >&2
+  exit 1
+fi
+
+if ! printf '%s' "$CDN_CACHE_SECONDS" | grep -qxE '[0-9]+'; then
+  echo "CDN_CACHE_SECONDS must be a number, but is: $CDN_CACHE_SECONDS" >&2
+  exit 1
+fi
