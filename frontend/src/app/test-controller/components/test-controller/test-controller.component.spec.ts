@@ -15,6 +15,7 @@ import {
   CustomtextService, ConnectionStatus, MainDataService, BookletConfig, TestMode
 } from '../../../shared/shared.module';
 import { BackendService } from '../../services/backend.service';
+import { FileTokenService } from '../../services/file-token.service';
 import { CommandService } from '../../services/command.service';
 import { TestControllerComponent } from './test-controller.component';
 import {
@@ -116,6 +117,7 @@ describe('TestControllerComponent', () => {
         { provide: ActivatedRoute, useValue: MockActivatedRoute },
         { provide: AppErrorHandler, useValue: MockAppErrorHandler },
         { provide: 'IS_PRODUCTION_MODE', useValue: false },
+        { provide: FileTokenService, useValue: jasmine.createSpyObj('FileTokenService', ['start', 'stop']) },
         provideHttpClient(withInterceptorsFromDi())
       ]
     })

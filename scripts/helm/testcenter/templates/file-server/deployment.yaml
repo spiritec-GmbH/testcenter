@@ -95,6 +95,11 @@ spec:
               value: {{ .Values.config.cdn.cacheSeconds | quote }}
             - name: BROWSER_CACHE_SECONDS
               value: {{ .Values.config.fileServer.browserCacheSeconds | quote }}
+            - name: FILE_TOKEN_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-backend-secret
+                  key: FILE_TOKEN_KEY
           volumeMounts:
             {{- if not .Values.objectStore.enabled }}
             - name: backend-volume

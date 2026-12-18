@@ -12,7 +12,6 @@ import {
 } from 'rxjs/operators';
 import { CustomtextPipe, CustomtextService, MainDataService } from '@shared/shared.module';
 import { AppError, AuthData, CodeInputType } from '@app/app.interfaces';
-import { FileServerService } from '@shared/services/file-server.service';
 import { CodeInputComponent } from '@shared/components/code-input/code-input.component';
 import { TestControllerService } from '../../services/test-controller.service';
 import { BackendService } from '../../services/backend.service';
@@ -31,6 +30,7 @@ import { PageService } from '../../services/page.service';
 import { VeronaAPIService } from '../../services/verona-api.service';
 import { MessageService } from '@app/shared/services/message.service';
 import { WidgetDeliveryService } from '../../services/widget-delivery.service';
+import { FileTokenService } from '../../services/file-token.service';
 import { WidgetRuntimeService } from '../../services/widget-runtime.service';
 import { VopWidgetCall, VopWidgetReturn } from '../../interfaces/widget.interfaces';
 import { parseVopWidgetCall } from '../../util/widget-message.util';
@@ -67,7 +67,7 @@ export class UnithostComponent implements OnInit, OnDestroy {
 
   constructor(public tcs: TestControllerService, private mds: MainDataService, private pageService: PageService,
               private apiService: VeronaAPIService,
-              private fileServerService: FileServerService,
+              private fileTokenService: FileTokenService,
               private messageService: MessageService,
               private bs: BackendService, private route: ActivatedRoute,
               private cts: CustomtextService,
@@ -467,8 +467,7 @@ export class UnithostComponent implements OnInit, OnDestroy {
   private getPlayerConfig(navigationState: NavigationState): VeronaPlayerConfig {
     if (!this.tcs.currentUnit) throw new Error('Unit not loaded');
     if (!this.tcs.booklet) throw new Error('Booklet not loaded');
-    const groupToken = this.mds.getAuthData()?.groupToken;
-    const workspaceUrl = `${this.fileServerService.getBaseUrl()}file/${groupToken}/ws_${this.tcs.workspaceId}`;
+    const workspaceUrl = this.fileTokenService.getWorkspaceUrl(this.tcs.workspaceId);
     const playerConfig: VeronaPlayerConfig = {
       enabledNavigationTargets: Object.keys(navigationState.targets)
         .filter(isVeronaNavigationTarget)

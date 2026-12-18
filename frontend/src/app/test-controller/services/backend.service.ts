@@ -8,9 +8,8 @@ import {
   UnitData, TestData, StateReportEntry, LoadingFile,
   KeyValuePairString, UnitStateUpdate, TestStateUpdate, Review, UnitReview, BookletReview
 } from '../interfaces/test-controller.interfaces';
-import { MainDataService } from '../../shared/services/maindata/maindata.service';
-import { FileServerService } from '../../shared/services/file-server.service';
 import { SKIP_AUTH_TOKEN } from '../../auth.interceptor';
+import { FileTokenService } from './file-token.service';
 
 @Injectable({
   providedIn: 'root'
@@ -19,8 +18,7 @@ export class BackendService {
   constructor(
     @Inject('BACKEND_URL') public backendUrl: string,
     private http: HttpClient,
-    private mds: MainDataService,
-    private fileServerService: FileServerService
+    private fileTokenService: FileTokenService
   ) { }
 
   getReviews(testId: string, unitAlias: string | null): Observable<BookletReview[] | UnitReview[]> {
@@ -130,7 +128,7 @@ export class BackendService {
   getResource(workspaceId: number, path: string): Observable<LoadingFile> {
     return this.http
       .get(
-        `${this.fileServerService.getBaseUrl()}file/${this.mds.getAuthData()?.groupToken}/ws_${workspaceId}/${path}`,
+        `${this.fileTokenService.getWorkspaceUrl(workspaceId)}/${path}`,
         {
           // the group token in the URL authorizes the request; the header would follow a redirect to another
           // origin and make the browser ask that origin for permission to send it (CORS preflight)

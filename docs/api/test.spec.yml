@@ -32,11 +32,17 @@ paths:
         `resources` maps each unit id of the booklet to the files it needs, by relation:
         `{"UNIT1": {"usesPlayer": ["v1797596880/Resource/player.html"], "isDefinedBy": ["v1797596880/Resource/unit1.voud"]}}`.
         Every path starts with the version of the file, its modification time as Unix timestamp, so it changes whenever
-        the file does; see `GET /file/{group_token}/{+path}`.
+        the file does; see `GET /file/{file_token}/{+path}`.
 
         `directDownloadPath` is the folder of the resources with the version of the workspace's resources in front, the
         latest modification time of any of them: `v1797596880/Resource`. Players get it as `directDownloadUrl` and
         build the addresses of the media they load themselves from it, so these change whenever any resource does.
+
+        `fileToken` authorizes loading the files of the test, as part of their address (see
+        `GET /file/{file_token}/{+path}`): `{"token": "1797638400.…", "renewIn": 43210}`. It is the same for everyone
+        in the workspace who gets it within the same window of `FILE_TOKEN_WINDOW_MINUTES`, so browsers and a CDN keep
+        each file once, and valid for one to two windows. After `renewIn` seconds the frontend gets the next one from
+        `GET /test/{test_id}/file-token`.
 
         `widgets` maps each widget model of the workspace (e.g. `PERIODIC_TABLE`) to the widget delivered for it, the
         valid one with the highest version:
@@ -69,6 +75,55 @@ paths:
                 xml: "(contents of a booklet.xml)"
                 widgets: {}
                 directDownloadPath: "v1797596880/Resource"
+                fileToken: {"token": "1797638400.aW52YWxpZC1zaWduYXR1cmU", "renewIn": 43210}
+        "401":
+          description: Not authenticated
+          content:
+            text/html:
+              schema:
+                $ref: './components.spec.yml#/components/schemas/error'
+        "403":
+          description: Forbidden
+          content:
+            text/html:
+              schema:
+                $ref: './components.spec.yml#/components/schemas/error'
+        "500":
+          description: Server Error
+          content:
+            text/html:
+              schema:
+                $ref: './components.spec.yml#/components/schemas/error'
+
+  /test/{test_id}/file-token:
+    get:
+      summary: get the next token for the files of a test
+      description: |-
+        The token that authorizes loading the files of the test, like `fileToken` of `GET /test/{test_id}`. The
+        frontend asks for it after `renewIn` seconds, before the one it has expires.
+      tags:
+        - run test
+      parameters:
+        - in: header
+          name: AuthToken
+          description: auth-token for test-user
+          example: "p:0000000000000.00000000000"
+          required: true
+        - in: path
+          name: test_id
+          description: id of a executed test
+          example: 1
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: the token and the seconds after which to ask for the next one
+          content:
+            application/json:
+              example:
+                token: "1797638400.aW52YWxpZC1zaWduYXR1cmU"
+                renewIn: 43210
         "401":
           description: Not authenticated
           content:

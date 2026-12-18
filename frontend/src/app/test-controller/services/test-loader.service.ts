@@ -35,6 +35,7 @@ import { EnvironmentData } from '../classes/test-controller.classes';
 import { TestControllerService } from './test-controller.service';
 import { BackendService } from './backend.service';
 import { WidgetDeliveryService } from './widget-delivery.service';
+import { FileTokenService } from './file-token.service';
 import { AppError } from '../../app.interfaces';
 import { BookletParserService } from '../../shared/services/booklet-parser.service';
 import { IQBVariable } from '../interfaces/iqb.interfaces';
@@ -55,7 +56,8 @@ export class TestLoaderService extends BookletParserService<Unit, Testlet, Bookl
     public tcs: TestControllerService,
     private bs: BackendService,
     private cts: CustomtextService,
-    private widgetDelivery: WidgetDeliveryService
+    private widgetDelivery: WidgetDeliveryService,
+    private fileTokenService: FileTokenService
   ) {
     super();
     this.environment = new EnvironmentData();
@@ -74,6 +76,7 @@ export class TestLoaderService extends BookletParserService<Unit, Testlet, Bookl
 
     this.tcs.workspaceId = testData.workspaceId;
     this.tcs.directDownloadPath = testData.directDownloadPath;
+    this.fileTokenService.start(this.tcs.testId, testData.fileToken);
     this.widgetDelivery.setWidgets(testData.workspaceId, testData.widgets);
     this.tcs.testMode = new TestMode(testData.mode);
     this.presetBookletStates = testData.presetBookletStates;
@@ -102,6 +105,7 @@ export class TestLoaderService extends BookletParserService<Unit, Testlet, Bookl
     this.tcs.testMode = new TestMode();
     this.presetBookletStates = {};
     this.tcs.reset();
+    this.fileTokenService.stop();
 
     this.tcs.totalLoadingProgress = 0;
     this.totalLoadingProgressParts = {};

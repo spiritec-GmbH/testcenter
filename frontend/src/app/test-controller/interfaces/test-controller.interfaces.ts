@@ -48,6 +48,12 @@ export interface TestDataResourcesMap {
   }
 }
 
+/** See FileTokenService. renewIn: seconds after which to get the next one */
+export interface FileToken {
+  token: string;
+  renewIn: number;
+}
+
 export interface TestData {
   xml: string;
   mode: string;
@@ -55,6 +61,7 @@ export interface TestData {
   resources: TestDataResourcesMap;
   widgets: { [model: string]: { path: string; label: string } };
   directDownloadPath: string;
+  fileToken: FileToken;
   firstStart: boolean;
   workspaceId: number;
   presetBookletStates: { [ k :string]: string };
