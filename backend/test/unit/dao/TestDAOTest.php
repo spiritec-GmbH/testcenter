@@ -131,6 +131,29 @@ class TestDAOTest extends TestCase {
     static::assertEquals($expected, $result);
   }
 
+  function test_getSavedUnitData() {
+    $this->dbc->_("insert into units (name, test_id, laststate) values ('1', 1, null)"); // visited, but nothing saved
+
+    static::assertEquals(
+      [
+        'UNIT_1' => [
+          'state' => ['SOME_STATE' => 'WHATEVER'],
+          'dataParts' => ['all' => '{"name":"Sam Sample","age":34}'],
+          'dataType' => 'the-response-type'
+        ],
+        'UNIT.SAMPLE' => [
+          'state' => ['PRESENTATIONCOMPLETE' => 'yes'],
+          'dataParts' => ['all' => '{"name":"Elias Example","age":35}', 'other' => '{"other":"stuff"}'],
+          'dataType' => 'the-response-type'
+        ],
+        '1' => ['state' => [], 'dataParts' => [], 'dataType' => '']
+      ],
+      $this->dbc->getSavedUnitData(1)
+    );
+
+    static::assertEquals([], $this->dbc->getSavedUnitData(999));
+  }
+
   function test_updateTestState() {
     $testStatePatch = [
       [

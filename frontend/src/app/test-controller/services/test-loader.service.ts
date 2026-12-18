@@ -4,7 +4,7 @@ import {
   from, lastValueFrom, Observable, of, ReplaySubject, Subject, Subscription
 } from 'rxjs';
 import {
-  concatMap, distinctUntilChanged, last, map, shareReplay, switchMap, tap
+  concatMap, distinctUntilChanged, last, map, shareReplay, tap
 } from 'rxjs/operators';
 import { CodingSchemeFactory } from '@iqb/responses';
 import { CodingScheme, type VariableCodingData } from '@iqbspecs/coding-scheme';
@@ -28,7 +28,7 @@ import {
   isLoadingFileLoaded,
   LoadedFile, LoadingProgress, LoadingQueueEntry,
   TestData, TestStateKey,
-  UnitData, UnitNavigationTarget,
+  UnitsData, UnitNavigationTarget,
   Booklet, Unit, isUnit, TestletLockTypes, Testlet, BookletStateOption, BookletState
 } from '../interfaces/test-controller.interfaces';
 import { EnvironmentData } from '../classes/test-controller.classes';
@@ -177,7 +177,7 @@ export class TestLoaderService extends BookletParserService<Unit, Testlet, Bookl
     this.tcs.updateAllLocks();
   }
 
-  private loadUnits(testData: TestData): Promise<number | undefined> {
+  private async loadUnits(testData: TestData): Promise<number | undefined> {
     const sequence = [];
     for (let i = 1; i <= Object.keys(this.tcs.units).length; i++) {
       this.totalLoadingProgressParts[`unit-${i}`] = 0;
@@ -186,14 +186,24 @@ export class TestLoaderService extends BookletParserService<Unit, Testlet, Bookl
       this.totalLoadingProgressParts[`scheme-${i}`] = 0;
       sequence.push(i);
     }
+    const unitsData = this.needsUnitsData(testData) ?
+      await lastValueFrom(this.bs.getUnitsData(this.tcs.testId)) :
+      null;
     return from(sequence)
       .pipe(
-        concatMap((sequenceId: number) => this.loadUnit(sequenceId, testData))
+        concatMap((sequenceId: number) => this.loadUnit(sequenceId, testData, unitsData))
       )
       .toPromise();
   }
 
-  private loadUnit(sequenceId: number, testData: TestData): Observable<number> {
+  /** On the first start nothing is saved yet, so only definitions inside of the units themselves are of interest. */
+  private needsUnitsData(testData: TestData): boolean {
+    return !testData.firstStart ||
+      Object.values(this.tcs.units)
+        .some(unit => !testData.resources[unit.id.toUpperCase()]?.isDefinedBy?.length);
+  }
+
+  private loadUnit(sequenceId: number, testData: TestData, unitsData: UnitsData | null): Observable<number> {
     const unit = this.tcs.getUnit(sequenceId);
     const resources = testData.resources[unit.id.toUpperCase()];
     if (!resources) {
@@ -213,39 +223,37 @@ export class TestLoaderService extends BookletParserService<Unit, Testlet, Bookl
       this.loadingQueue.push({ sequenceId, file: schemeFile, type: 'scheme' });
     }
 
-    if (testData.firstStart && definitionFile) {
-      // we don't need to call `[GET] /test/{testID}/unit` when this is the first test and no inline definition
-      this.incrementTotalProgress({ progress: 100 }, `unit-${sequenceId}`);
+    if (unitsData) {
+      this.applyUnitsData(sequenceId, unitsData);
+    }
+    this.incrementTotalProgress({ progress: 100 }, `unit-${sequenceId}`);
+
+    if (definitionFile) {
       this.loadingQueue.push({ sequenceId, file: definitionFile, type: 'definition' });
-      return this.getPlayer(testData, sequenceId, unit.playerFileName);
+    } else {
+      // inline unit definition
+      unit.loadingProgress.definition = of({ progress: 100 });
+      this.incrementTotalProgress({ progress: 100 }, `definition-${sequenceId}`);
     }
 
-    return this.bs.getUnitData(this.tcs.testId, unit.id, unit.alias)
-      .pipe(
-        switchMap((unitData: UnitData) => {
-          if (!unitData) {
-            throw new Error(`Unit is empty ${this.tcs.testId}/${unit.id}.`);
-          }
+    return this.getPlayer(testData, sequenceId, unit.playerFileName);
+  }
 
-          this.incrementTotalProgress({ progress: 100 }, `unit-${sequenceId}`);
+  private applyUnitsData(sequenceId: number, unitsData: UnitsData): void {
+    const unit = this.tcs.getUnit(sequenceId);
+    const unitDefinition = unitsData.definitions[unit.id.toUpperCase()];
+    if (!unitDefinition) {
+      throw new Error(`Unit is empty ${this.tcs.testId}/${unit.id}.`);
+    }
+    unit.definition = unitDefinition.definition;
+    unit.unitDefinitionType = unitDefinition.definitionType;
 
-          this.tcs.units[sequenceId].state = unitData.state;
-          this.tcs.units[sequenceId].responseType = unitData.unitResponseType;
-          this.tcs.units[sequenceId].dataParts = unitData.dataParts;
-          this.tcs.units[sequenceId].unitDefinitionType = unitData.definitionType;
-
-          if (definitionFile) {
-            this.loadingQueue.push({ sequenceId, file: definitionFile, type: 'definition' });
-          } else {
-            // inline unit definition
-            this.tcs.units[sequenceId].definition = unitData.definition;
-            this.tcs.units[sequenceId].loadingProgress.definition = of({ progress: 100 });
-            this.incrementTotalProgress({ progress: 100 }, `definition-${sequenceId}`);
-          }
-
-          return this.getPlayer(testData, sequenceId, unit.playerFileName);
-        })
-      );
+    const saved = unitsData.saved[unit.alias];
+    if (saved) {
+      unit.state = saved.state;
+      unit.dataParts = saved.dataParts;
+      unit.responseType = saved.unitResponseType;
+    }
   }
 
   private getPlayer(testData: TestData, sequenceId: number, playerFileName: string) {
