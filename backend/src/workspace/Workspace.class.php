@@ -614,6 +614,29 @@ class Workspace {
     return ResourceVersion::addTo('Resource', $this->workspaceDAO->getLatestResourceModificationTime());
   }
 
+  /**
+   * The definitions of all units of a test. Only units that contain their definition themselves are read from the
+   * storage; for the others it is empty, as the browser loads the file they refer to.
+   * @return array<string, array{definition: string, definitionType: string}> by unit id
+   */
+  public function getUnitDefinitions(int $testId): array {
+    $definitions = [];
+    foreach ($this->workspaceDAO->getUnitsOfTest($testId) as $unit) {
+      $definition = '';
+      if (!$unit['hasDefinitionFile']) {
+        /** @var XMLFileUnit $unitFile */
+        $unitFile = $this->loadFile($unit['file']);
+        $definition = $unitFile->getDefinition();
+      }
+      $definitions[$unit['file']->getId()] = [
+        'definition' => $definition,
+        // the id of the player and not the type-attribute of the unit, see XMLFileUnit::getDefinitionType()
+        'definitionType' => strtolower($unit['playerId'])
+      ];
+    }
+    return $definitions;
+  }
+
   public function getBookletResourcePaths(string $bookletId): array {
     $resourceList = $this->workspaceDAO->getBookletResourcePaths($bookletId);
     $resourceListStructured = [];

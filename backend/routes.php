@@ -88,6 +88,9 @@ $app->group('/test', function (RouteCollectorProxy $group) {
   $group->get('/{test_id}', [TestController::class, 'get'])
     ->add(new IsTestOwner());
 
+  $group->get('/{test_id}/units', [TestController::class, 'getUnits'])
+    ->add(new IsTestOwner());
+
   $group->get('/{test_id}/unit/{unit_name}[/alias/{alias}]', [TestController::class, 'getUnit'])
     ->add(new IsTestOwner());
 

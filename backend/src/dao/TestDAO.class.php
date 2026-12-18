@@ -509,6 +509,44 @@ class TestDAO extends DAO {
     ];
   }
 
+  /**
+   * What the test-taker left behind in the units of a test. Units without anything saved are missing.
+   * @return array<string, array{state: array<string, mixed>, dataParts: array<string, string>, dataType: string}> by the
+   *   alias of the unit in the booklet
+   */
+  public function getSavedUnitData(int $testId): array {
+    /** @var list<array{name: string, laststate: ?string, part_id: ?string, content: ?string, response_type: ?string}> $rows */
+    $rows = $this->_(
+      'select
+          units.name,
+          units.laststate,
+          unit_data.part_id,
+          unit_data.content,
+          unit_data.response_type
+        from
+          units
+          left join unit_data on unit_data.test_id = units.test_id and unit_data.unit_name = units.name
+        where
+          units.test_id = :testId',
+      [':testId' => $testId],
+      true
+    );
+
+    $units = [];
+    foreach ($rows as $row) {
+      $units[$row['name']] ??= [
+        'state' => $row['laststate'] ? JSON::decode($row['laststate'], true) : [],
+        'dataParts' => [],
+        'dataType' => ''
+      ];
+      if ($row['part_id'] !== null) {
+        $units[$row['name']]['dataParts'][$row['part_id']] = $row['content'];
+        $units[$row['name']]['dataType'] = $row['response_type'] ?? '';
+      }
+    }
+    return $units;
+  }
+
   public function updateDataParts(
     int $testId,
     string $unitName,
