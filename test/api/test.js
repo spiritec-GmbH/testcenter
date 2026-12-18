@@ -2,7 +2,6 @@
 const fs = require('fs');
 const Dredd = require('dredd');
 const gulp = require('gulp');
-const redis = require('redis');
 const YAML = require('yamljs');
 const axios = require('axios');
 const http = require('http');
@@ -196,14 +195,6 @@ const runDredd = serviceUrl => (async done => {
   });
 });
 
-const insertGroupTokenToCacheServer = async () => {
-  cliPrint.headline('Inject group-token into cache');
-  const client = redis.createClient({ url: testConfig.cache_server_url });
-  await client.connect();
-  await client.set('group-token:static:group:sample_group', 1, { EX: 60 });
-  await client.quit();
-};
-
 exports.runDreddTest = gulp.series(
   confirmTestConfig(
     testConfig.backend_url, {
@@ -231,6 +222,5 @@ exports.runDreddTestFs = gulp.series(
   clearTmpDir,
   mergeSpecFiles('api/file.spec.yml'),
   prepareSpecsForDredd,
-  insertGroupTokenToCacheServer,
   runDredd(testConfig.file_server_url)
 );

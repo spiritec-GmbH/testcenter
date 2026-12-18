@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDividerModule } from '@angular/material/divider';
 import { AssetService } from '@shared/services/asset.service';
-import { FileServerService } from '@shared/services/file-server.service';
+import { FileTokenService } from '../../services/file-token.service';
 import { UnithostComponent } from './unithost.component';
 import { TestControllerService } from '../../services/test-controller.service';
 import { BackendService } from '../../services/backend.service';
@@ -99,7 +99,7 @@ describe('UnithostComponent', () => {
         { provide: MainDataService, useValue: MockMainDataService },
         { provide: ActivatedRoute, useValue: MockActivatedRoute },
         { provide: MessageService, useValue: {} },
-        { provide: FileServerService, useValue: { getBaseUrl: () => '/api/' } },
+        { provide: FileTokenService, useValue: { getWorkspaceUrl: () => '/api/file/100.token/ws_1' } },
         { provide: WidgetDeliveryService, useValue: widgetDelivery },
         { provide: WidgetRuntimeService, useValue: widgetRuntime }
       ]

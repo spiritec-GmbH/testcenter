@@ -5,7 +5,7 @@ info:
   version: "%%%VERSION%%%"
 
 paths:
-  /file/{group_token}/{+path}:
+  /file/{file_token}/{+path}:
     get:
       summary: get file by path
       description: Retrieves a file from the workspace.
@@ -13,22 +13,34 @@ paths:
         - run test
       parameters:
         - in: path
-          name: group_token
-          description: the (group-)auth-token for the workspace
-          example: "static:group:sample_group"
+          name: file_token
+          description: |
+            token for the files of the workspace, as `GET /test/{test_id}` and `GET /test/{test_id}/file-token`
+            hand it out: `{expiry}.{signature}`, valid until the expiry (Unix timestamp)
+          example: "1797638400.aW52YWxpZC1zaWduYXR1cmU"
           required: true
           schema:
             type: string
         - in: path
           name: path
-          description: filename and path
+          description: |
+            filename and path: `ws_{workspace id}/Resource/{file name}`, optionally with the version of the file in
+            front of `Resource/`: `ws_{workspace id}/v{modification time}/Resource/{file name}`, where the modification
+            time is a Unix timestamp. Both deliver the same file, whatever the version says. `GET /test/{test_id}`
+            names the files with their version, so that their address changes whenever they do.
           example: "ws_1/Resource/SAMPLE_UNITCONTENTS.HTM"
           required: true
           schema:
             type: string
       responses:
         "200":
-          description: The file
+          description: |
+            The file. The File-Server sends it with `Cache-Control: private`, or with
+            `public, max-age=0, s-maxage=<CDN_CACHE_SECONDS>` if browsers load the files of the tests through a CDN
+            (`CDN_TEST_FILES`). With the version in the path, browsers may keep it without asking again:
+            `max-age=<BROWSER_CACHE_SECONDS>, immutable` (default a day) instead of `max-age=0` (and in addition to
+            `private`). Its error responses carry
+            `Cache-Control: no-store`.
           content:
             text/html;charset=utf-8:
               example: "(the file's content)"

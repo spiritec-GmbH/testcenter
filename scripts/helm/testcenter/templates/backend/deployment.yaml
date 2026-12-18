@@ -128,6 +128,13 @@ spec:
                 secretKeyRef:
                   name: {{ .Release.Name }}-backend-secret
                   key: SERVER_KEY
+            - name: FILE_TOKEN_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-backend-secret
+                  key: FILE_TOKEN_KEY
+            - name: FILE_TOKEN_WINDOW_MINUTES
+              value: {{ .Values.config.fileServer.fileTokenWindowMinutes | quote }}
             {{- if .Values.objectStore.enabled }}
             # same block in job.yaml; keep both in sync
             - name: STORAGE_DRIVER

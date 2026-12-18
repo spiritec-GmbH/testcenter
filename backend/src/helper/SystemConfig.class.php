@@ -43,6 +43,9 @@ class SystemConfig {
   public static StorageDriverConfig $storage_driver;
   public static DeliveryMethodConfig $delivery_method;
   public static string $server_key = 'Secret';
+  /** signs the tokens in the addresses of the files of the tests (see FileToken) */
+  public static string $fileToken_key;
+  public static int $fileToken_windowMinutes = 360;
   // TODO server URL
   public static int $password_min_length;
   public static string $password_pattern;
@@ -137,6 +140,7 @@ class SystemConfig {
     $config['bruteForceProtection']['sessions'] = $sessions;
     $serverKey = self::stringEnv('SERVER_KEY');
     $config['server']['key'] = $serverKey;
+    $config['fileToken'] = self::readFileTokenEnvironment();
 
     $config['xmlSchema']['validation'] = self::boolEnv('XML_SCHEMA_VALIDATION', true);
     $config['xmlSchema']['cacheDir'] = ROOT_DIR . '/data/.schemas';
@@ -148,6 +152,20 @@ class SystemConfig {
     $config['debug']['allowTestMode'] = self::boolEnv('ALLOW_TEST_MODE');
 
     self::apply($config);
+  }
+
+  /** @return array{key: string, windowMinutes: int} the `fileToken` section */
+  private static function readFileTokenEnvironment(): array {
+    $key = self::stringEnv('FILE_TOKEN_KEY');
+    if (strlen($key) < 16) {
+      throw new Exception('`FILE_TOKEN_KEY` must be a random value of at least 16 characters, e.g. `openssl rand -hex 32`.');
+    }
+    $minutes = getEnv('FILE_TOKEN_WINDOW_MINUTES');
+    $windowMinutes = ($minutes === false or $minutes === '') ? 360 : filter_var($minutes, FILTER_VALIDATE_INT);
+    if ($windowMinutes === false or $windowMinutes < 1) {
+      throw new Exception("`FILE_TOKEN_WINDOW_MINUTES` is not a positive number of minutes: `{$minutes}`.");
+    }
+    return ['key' => $key, 'windowMinutes' => $windowMinutes];
   }
 
   private static function readStorageDriverEnvironment(): StorageDriverConfig {

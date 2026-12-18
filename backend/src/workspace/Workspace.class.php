@@ -607,6 +607,14 @@ class Workspace {
   }
 
   /**
+   * The resource folder, with the version of the workspace's resources: players build the addresses of the media they
+   * load themselves from it, so it changes whenever any resource does.
+   */
+  public function getDirectDownloadPath(): string {
+    return ResourceVersion::addTo('Resource', $this->workspaceDAO->getLatestResourceModificationTime());
+  }
+
+  /**
    * The definitions of all units of a test. Only units that contain their definition themselves are read from the
    * storage; for the others it is empty, as the browser loads the file they refer to.
    * @return array<string, array{definition: string, definitionType: string}> by unit id
@@ -633,7 +641,10 @@ class Workspace {
     $resourceList = $this->workspaceDAO->getBookletResourcePaths($bookletId);
     $resourceListStructured = [];
     foreach ($resourceList as $item) {
-      $resourceListStructured[$item['id']][$item['relationship_type']][] = "{$item['type']}/{$item['name']}";
+      $resourceListStructured[$item['id']][$item['relationship_type']][] = ResourceVersion::addTo(
+        "{$item['type']}/{$item['name']}",
+        TimeStamp::fromSQLFormat($item['modification_ts'])
+      );
       CacheService::storeFile($this->storageDirectory->createSubdirectory($item['type'])->createFilePath($item['name']));
     }
     return $resourceListStructured;

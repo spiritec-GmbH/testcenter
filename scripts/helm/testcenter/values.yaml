@@ -111,6 +111,17 @@ config:
     # or put a connection pooler such as PgBouncer in front of PostgreSQL.
     persistentConnections: false
 
+  # -- Pull CDN that browsers load the static files of the frontend from
+  # The CDN has to fetch the files from the address of this Testcenter. See docs/site/pages/cdn.md.
+  cdn:
+    # -- Address of the CDN, e.g. https://cdn.example.com. Empty: no CDN.
+    url: ""
+    # -- Load the files of the tests (players, units, media) from the CDN too
+    # Has no effect with the object store or without the file server.
+    testFiles: false
+    # -- How long the CDN keeps files whose name stays the same when their content changes, in seconds
+    cacheSeconds: 1800
+
   fileServer:
     # -- Enable Redis caching for file server operations (experimental!)
     # When enabled, all uploaded static files are cached in Redis to improve performance.
@@ -118,6 +129,13 @@ config:
     # Disable if Redis memory is limited or file access is infrequent.
     # The anchor `&redisCacheFiles` allows reusing this value in other sections.
     redisCacheFiles: &redisCacheFiles false
+    # -- How long browsers keep a file of the tests (player, unit, coding scheme, widget, media) without asking
+    # again, in seconds. Its address changes whenever the file does, so a replaced file is loaded anew anyway.
+    browserCacheSeconds: 86400
+    # -- Tokens for the files of the tests are handed out per window of this many minutes: everyone who starts a test
+    # within the same window gets the same one, so browsers and a CDN keep each file only once. A token stays valid
+    # for one to two windows; browsers ask for the next one in time.
+    fileTokenWindowMinutes: 360
 
   backend:
     # -- Enable WebSocket routing to the Broadcaster
@@ -224,6 +242,9 @@ secret:
     # -- Secret key used to generate and verify ALTCHA challenges
     # REQUIRED: Set a strong, randomly generated key, e.g. `openssl rand -hex 32`.
     serverKey: ""
+    # -- Key that signs the tokens in the addresses of the files of the tests; the file server gets it too
+    # REQUIRED: Set a strong, randomly generated key, e.g. `openssl rand -hex 32`.
+    fileTokenKey: ""
     # -- Initial Sys-Admin password, used only when creating the first administrator
     # PRODUCTION: Replace 'user123' with a strong password matching the configured password rules!
     adminInitPassword: user123

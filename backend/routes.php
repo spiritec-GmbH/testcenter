@@ -94,6 +94,9 @@ $app->group('/test', function (RouteCollectorProxy $group) {
   $group->get('/{test_id}/unit/{unit_name}[/alias/{alias}]', [TestController::class, 'getUnit'])
     ->add(new IsTestOwner());
 
+  $group->get('/{test_id}/file-token', [TestController::class, 'getFileToken'])
+    ->add(new IsTestOwner());
+
   $group->put('/{test_id}/unit/{unit_name}/review', [TestController::class, 'putUnitReview'])
     ->add(new IsTestOwner())
     ->add(new MayReview());
@@ -281,7 +284,7 @@ $app->delete('/workspaces', [SystemController::class, 'deleteWorkspaces'])
   ->add(new RequireToken('admin'));
 
 
-$app->get('/file/{group_token}/ws_{ws_id}/{path:.*}', [TestController::class, 'getFile']);
+$app->get('/file/{file_token}/ws_{ws_id}/{path:.*}', [TestController::class, 'getFile']);
 
 $app->get('/reviews/export', [ReviewController::class, 'getAllReviewsFromPersonExport'])
   ->add(new RequireToken('person'));
