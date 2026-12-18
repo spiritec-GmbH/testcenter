@@ -1,5 +1,4 @@
-local redis_connector = require 'redis_connector'
-local redis = redis_connector.connect()
+local file_token = require 'file_token'
 
 local uri = ngx.var.uri
 
@@ -8,8 +7,14 @@ local uri = ngx.var.uri
 local fileName
 local token
 local wsId
+local version
 
-token, wsId, fileName = string.match(uri, "^/file/([^/]+)/ws_(%d+)/Resource/(.+)$")
+-- with or without the version of the file in front of `Resource/` (see backend ResourceVersion): the same file
+token, wsId, version, fileName = string.match(uri, "^/file/([^/]+)/ws_(%d+)/v(%d+)/Resource/(.+)$")
+if not token then
+  token, wsId, fileName = string.match(uri, "^/file/([^/]+)/ws_(%d+)/Resource/(.+)$")
+end
+ngx.ctx.versioned = version ~= nil
 
 if not token then
   ngx.status = ngx.HTTP_UNAUTHORIZED
@@ -30,26 +35,10 @@ end
 
 ngx.log(ngx.DEBUG, "Requested ws: ", wsRequested)
 
-local response, err = redis:get('group-token:' .. token)
-redis:close()
-local workspaceAllowed = tonumber(response)
-
-if err ~= nil then
-  ngx.status = ngx.HTTP_INTERNAL_SERVER_ERROR
-  ngx.say('Authentication Error')
-  ngx.log(ngx.DEBUG, "Error: ", err)
-  return ngx.exit(ngx.status)
-end
-
-if workspaceAllowed == nil then
+-- invalid, expired or signed for another workspace
+if not file_token.is_valid(token, wsRequested) then
   ngx.status = ngx.HTTP_FORBIDDEN
   ngx.say('Invalid Token: ' .. token)
-  return ngx.exit(ngx.status)
-end
-
-if workspaceAllowed ~= wsRequested then
-  ngx.status = ngx.HTTP_FORBIDDEN
-  ngx.say("Workspace not allowed: " .. wsRequested)
   return ngx.exit(ngx.status)
 end
 

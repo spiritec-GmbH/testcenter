@@ -281,12 +281,10 @@ class SessionController extends Controller {
     }
 
     $personSession = self::sessionDAO()->createOrUpdatePersonSession($loginSession, '');
-    CacheService::removeAuthentication($personSession);
     $testsOfPerson = self::sessionDAO()->getTestsOfPerson($personSession);
     $groupMonitors = self::sessionDAO()->getGroupMonitors($personSession);
     $sysChecks = self::sessionDAO()->getSysChecksOfPerson($personSession);
     self::registerDependantSessions($loginSession);
-    CacheService::storeAuthentication($personSession);
     return AccessSet::createFromPersonSession($personSession, ...$testsOfPerson, ...$groupMonitors, ...$sysChecks);
   }
 
@@ -294,9 +292,7 @@ class SessionController extends Controller {
 
     $loginSession = self::sessionDAO()->getLoginSessionByToken($token);
     $personSession = self::sessionDAO()->createOrUpdatePersonSession($loginSession, $code);
-    CacheService::removeAuthentication($personSession);
     $testsOfPerson = self::sessionDAO()->getTestsOfPerson($personSession);
-    CacheService::storeAuthentication($personSession);
     return AccessSet::createFromPersonSession($personSession, ...$testsOfPerson);
   }
 }

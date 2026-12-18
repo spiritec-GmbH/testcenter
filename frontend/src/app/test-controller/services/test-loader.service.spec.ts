@@ -9,6 +9,7 @@ import { CustomtextService, MainDataService } from '../../shared/shared.module';
 import { TestControllerService } from './test-controller.service';
 import { BackendService } from './backend.service';
 import { TestLoaderService } from './test-loader.service';
+import { FileTokenService } from './file-token.service';
 import {
   TestLoadingProtocols,
   getTestBookletConfig,
@@ -82,6 +83,10 @@ describe('TestLoaderService', () => {
         {
           provide: MainDataService,
           useValue: new MockMainDataService()
+        },
+        {
+          provide: FileTokenService,
+          useValue: jasmine.createSpyObj('FileTokenService', ['start', 'stop'])
         }
       ]
     });
@@ -140,6 +145,9 @@ describe('TestLoaderService', () => {
       expect(flattenTestlet(service.tcs.booklet?.units)).toEqual(flattenTestlet(TestBookletRoot));
       expect(service.tcs.booklet?.config).toEqual(TestBookletConfig);
       expect(service.tcs['players']).toEqual(TestPlayers);
+      expect(service.tcs.directDownloadPath).toEqual('v1/Resource');
+      expect(TestBed.inject(FileTokenService).start)
+        .toHaveBeenCalledWith('withLoadingModeEager', { token: '1797638400.signature', renewIn: 3600 });
     });
 
     it('should restore what was saved with one request for all units', async () => {

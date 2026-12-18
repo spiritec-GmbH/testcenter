@@ -27,6 +27,16 @@ x-env-storage: &env-storage
   S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-}
   S3_URL_RENEWAL_INTERVAL: ${S3_URL_RENEWAL_INTERVAL:-}
 
+# signs the tokens in the addresses of the files of the tests; backend and file-server need the same
+x-env-file-token: &env-file-token
+  FILE_TOKEN_KEY: ${FILE_TOKEN_KEY}
+
+# Pull CDN browsers load files from; without CDN_URL the others are not read
+x-env-cdn: &env-cdn
+  CDN_URL: ${CDN_URL:-}
+  CDN_TEST_FILES: ${CDN_TEST_FILES:-false}
+  CDN_CACHE_SECONDS: ${CDN_CACHE_SECONDS:-1800}
+
 x-env-logging-conf: &env-logging-conf
   max-size: "200m"
   max-file: "10"
@@ -61,6 +71,8 @@ services:
       # allowed in the Content Security Policy: the address browsers load test files from in S3 mode, by default the
       # S3 API address for browsers (the backend falls back to S3_ENDPOINT the same way)
       S3_PUBLIC_ORIGIN: ${S3_PUBLIC_ORIGIN:-${S3_PUBLIC_ENDPOINT:-${S3_ENDPOINT:-}}}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-filesystem}
+      <<: *env-cdn
     logging:
       options:
         <<: *env-logging-conf
@@ -74,9 +86,10 @@ services:
     depends_on:
       - cache-server
     environment:
-      <<: *env-redis
+      <<: [ *env-redis, *env-cdn, *env-file-token ]
       # with s3 the file-server asks the backend for redirects to the bucket instead of reading the data volume
       STORAGE_DRIVER: ${STORAGE_DRIVER:-filesystem}
+      BROWSER_CACHE_SECONDS: ${BROWSER_CACHE_SECONDS:-86400}
     volumes_from:
       - backend:ro
     networks:
@@ -99,7 +112,8 @@ services:
       BRUTE_FORCE_PROTECTION: ${BRUTE_FORCE_PROTECTION:-}
       SERVER_KEY: ${SERVER_KEY}
       XML_SCHEMA_VALIDATION: ${XML_SCHEMA_VALIDATION:-}
-      <<: [ *env-redis, *env-db, *env-storage ]
+      <<: [ *env-redis, *env-db, *env-storage, *env-file-token ]
+      FILE_TOKEN_WINDOW_MINUTES: ${FILE_TOKEN_WINDOW_MINUTES:-360}
       # `pgbouncer` routes the backend through the optional PgBouncer service (profile `pgbouncer`).
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: 5432

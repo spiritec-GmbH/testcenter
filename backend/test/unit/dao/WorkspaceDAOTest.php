@@ -143,11 +143,23 @@ class WorkspaceDAOTest extends TestCase {
 
     static::assertEquals(
       [
-        'MOLECULE_EDITOR' => ['path' => 'Resource/molecules-1.0.html', 'label' => 'Label of molecules-1.0.html'],
-        'PERIODIC_TABLE' => ['path' => 'Resource/periodic-1.10.html', 'label' => 'Label of periodic-1.10.html']
+        'MOLECULE_EDITOR' => ['path' => 'v1/Resource/molecules-1.0.html', 'label' => 'Label of molecules-1.0.html'],
+        'PERIODIC_TABLE' => ['path' => 'v1/Resource/periodic-1.10.html', 'label' => 'Label of periodic-1.10.html']
       ],
       $this->dbc->getWidgets()
     );
+  }
+
+  public function test_getLatestResourceModificationTime(): void {
+    $this->dbc->_(
+      "insert into files(workspace_id, name, id, type, modification_ts, is_valid, size)
+        values
+          (1, 'old.png', 'OLD.PNG', 'Resource', '2030-01-01 10:00:00+00:00', true, 1),
+          (1, 'new.png', 'NEW.PNG', 'Resource', '2030-01-02 10:00:00+00:00', false, 1),
+          (1, 'unit.xml', 'UNIT', 'Unit', '2030-01-03 10:00:00+00:00', true, 1)"
+    );
+
+    static::assertSame(1893578400, $this->dbc->getLatestResourceModificationTime());
   }
 
   public function test_getUnitsOfTest(): void {

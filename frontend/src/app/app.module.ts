@@ -42,6 +42,7 @@ import { FooterComponent } from './shared/components/footer/footer.component';
 import { TestCardComponent } from './app-root/starter/test-card.component';
 import { ToastContainerComponent } from './shared/components/toast/toast-container.component';
 import { ThemeService } from './shared/services/theme.service';
+import { ASSET_BASE_URL } from './shared/asset-base-url';
 
 @NgModule({
   declarations: [
@@ -117,7 +118,8 @@ import { ThemeService } from './shared/services/theme.service';
 })
 export class AppModule {
   constructor() {
-    const iconSetUrl = inject(DomSanitizer).bypassSecurityTrustResourceUrl('assets/icons/material-icons.svg');
+    const iconSetUrl = inject(DomSanitizer)
+      .bypassSecurityTrustResourceUrl(`${inject(ASSET_BASE_URL)}assets/icons/material-icons.svg`);
     inject(MatIconRegistry).addSvgIconSet(iconSetUrl);
   }
 }

@@ -465,23 +465,6 @@ class SessionDAO extends DAO {
   }
 
 
-  public function groupTokenExists(int $workspaceId, string $groupTokenString): bool {
-    $res = $this->_(
-      'select
-            count(token) as count
-          from
-            login_session_groups
-            left join logins on login_session_groups.group_name = logins.group_name
-          where
-            token = ? and login_session_groups.workspace_id = ?',
-      [
-        $groupTokenString,
-        $workspaceId
-      ]
-    );
-    return !!$res['count'];
-  }
-
   public function getTestStatus(string $personToken, string $bookletName): array {
     $testStatus = $this->_(
       'select
