@@ -32,13 +32,23 @@ export type WindowFocusState =
   'HOST' |
   'UNKNOWN';
 
-export type UnitData = {
-  dataParts: KeyValuePairString;
-  unitResponseType: string;
-  state: UnitState;
-  definition : string;
-  definitionType: string;
-};
+/** The answer of `[GET] /test/{testID}/units` */
+export interface UnitsData {
+  definitions: {
+    [unitId: string]: {
+      definition: string; // empty if the unit refers to a file instead
+      definitionType: string;
+    };
+  };
+  /** what the test-taker left behind; units without anything saved are missing */
+  saved: {
+    [unitAlias: string]: {
+      state: UnitState;
+      dataParts: KeyValuePairString;
+      unitResponseType: string;
+    };
+  };
+}
 
 export type TestFileRelationshipType = 'usesPlayerResource' | 'isDefinedBy' | 'usesPlayer' | 'usesScheme';
 

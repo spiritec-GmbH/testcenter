@@ -3,7 +3,7 @@ import { delay } from 'rxjs/operators';
 import {
   TestBookletXmlVariants, AllTestResources, TestTestState, TestUnitsFromBackend, TestResources
 } from './test-data';
-import { LoadingFile, TestData, UnitData } from '../interfaces/test-controller.interfaces';
+import { LoadingFile, TestData, UnitsData } from '../interfaces/test-controller.interfaces';
 
 export class MockBackendService {
   // eslint-disable-next-line class-methods-use-this
@@ -22,9 +22,9 @@ export class MockBackendService {
     });
   }
 
-  // eslint-disable-next-line class-methods-use-this
-  getUnitData(testId: keyof typeof TestBookletXmlVariants, unitid: string): Observable<UnitData | boolean> {
-    return of(TestUnitsFromBackend[unitid] || false);
+  // eslint-disable-next-line class-methods-use-this,@typescript-eslint/no-unused-vars
+  getUnitsData(testId: keyof typeof TestBookletXmlVariants): Observable<UnitsData> {
+    return of(TestUnitsFromBackend);
   }
 
   // eslint-disable-next-line class-methods-use-this

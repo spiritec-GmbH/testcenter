@@ -5,7 +5,7 @@ import {
 import { Observable, Subscription } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import {
-  UnitData, TestData, StateReportEntry, LoadingFile,
+  UnitsData, TestData, StateReportEntry, LoadingFile,
   KeyValuePairString, UnitStateUpdate, TestStateUpdate, Review, UnitReview, BookletReview
 } from '../interfaces/test-controller.interfaces';
 import { SKIP_AUTH_TOKEN } from '../../auth.interceptor';
@@ -65,8 +65,8 @@ export class BackendService {
     return this.http.get<TestData>(`${this.backendUrl}test/${testId}`);
   }
 
-  getUnitData(testId: string, unitid: string, unitalias: string): Observable<UnitData> {
-    return this.http.get<UnitData>(`${this.backendUrl}test/${testId}/unit/${unitid}/alias/${unitalias}`);
+  getUnitsData(testId: string): Observable<UnitsData> {
+    return this.http.get<UnitsData>(`${this.backendUrl}test/${testId}/units`);
   }
 
   patchTestState(patch: TestStateUpdate): Observable<string> {

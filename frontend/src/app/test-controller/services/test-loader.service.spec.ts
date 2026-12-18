@@ -14,8 +14,9 @@ import {
   TestLoadingProtocols,
   getTestBookletConfig,
   TestBookletXmlVariants,
-  TestPlayers, getTestData
+  TestPlayers, TestResources, TestUnitsFromBackend, getTestData
 } from '../test/test-data';
+import { TestDataResourcesMap } from '../interfaces/test-controller.interfaces';
 import { flattenTestlet } from '../test/unit-test.util';
 import { Watcher } from '../test/watcher.util';
 import { MockBackendService } from '../test/mock-backend.service';
@@ -147,6 +148,48 @@ describe('TestLoaderService', () => {
       expect(service.tcs.directDownloadPath).toEqual('v1/Resource');
       expect(TestBed.inject(FileTokenService).start)
         .toHaveBeenCalledWith('withLoadingModeEager', { token: '1797638400.signature', renewIn: 3600 });
+    });
+
+    it('should restore what was saved with one request for all units', async () => {
+      const getUnitsData = spyOn(service['bs'], 'getUnitsData').and.callThrough();
+      await service.loadTest();
+
+      expect(getUnitsData).toHaveBeenCalledOnceWith('withLoadingModeEager');
+      expect(service.tcs.units[1].definition).toBe('the unit (1) definition itself');
+      expect(service.tcs.units[2].unitDefinitionType).toBe('ANOTHER-PLAYER');
+      expect(service.tcs.units[2].state.CURRENT_PAGE_ID).toBe('1');
+      expect(service.tcs.units[2].dataParts).toEqual({ all: 'data from a previous session' });
+      expect(service.tcs.units[2].responseType).toBe('the-data-type');
+    });
+
+    it('should leave units empty that have nothing saved', async () => {
+      spyOn(service['bs'], 'getUnitsData')
+        .and.returnValue(of({ definitions: TestUnitsFromBackend.definitions, saved: {} }));
+      await service.loadTest();
+
+      expect(service.tcs.units[2].state).toEqual({});
+      expect(service.tcs.units[2].dataParts).toEqual({});
+    });
+
+    describe('on the first start', () => {
+      const startFirstTime = async (resources: TestDataResourcesMap): Promise<jasmine.Spy> => {
+        const testData = await lastValueFrom(new MockBackendService().getTestData('withLoadingModeEager'));
+        spyOn(service['bs'], 'getTestData').and.returnValue(of({ ...testData, resources, firstStart: true }));
+        const getUnitsData = spyOn(service['bs'], 'getUnitsData').and.callThrough();
+        await service.loadTest();
+        return getUnitsData;
+      };
+
+      it('should request the units when one contains its definition itself', async () => {
+        expect(await startFirstTime(TestResources)).toHaveBeenCalledTimes(1);
+      });
+
+      it('should not request the units when all definitions are in files', async () => {
+        const isDefinedBy = ['Resource/test-unit-content-u2.voud'];
+        const resources = Object.fromEntries(Object.entries(TestResources)
+          .map(([id, files]) => [id, { isDefinedBy, ...files }]));
+        expect(await startFirstTime(resources)).not.toHaveBeenCalled();
+      });
     });
 
     describe('should load booklet, units, unit-contents and players in the right order and track progress', () => {
