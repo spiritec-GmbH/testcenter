@@ -15,6 +15,7 @@ SystemConfig::apply([
   'cacheServer' => ['host' => '', 'port' => 6379, 'password' => ''],
   'bruteForceProtection' => ['sessions' => []],
   'server' => ['key' => 'Secret'],
+  'fileToken' => ['key' => 'file-token-key-for-unit-tests', 'windowMinutes' => 60],
   'xmlSchema' => ['validation' => true, 'cacheDir' => 'vfs://root/data/.schemas'],
   'storage' => ['root' => 'data', 'driver' => new FilesystemDriverConfig('vfs://root')],
   'delivery' => ['method' => new LocalDeliveryConfig()],

@@ -32,6 +32,9 @@ services:
       - ./scripts:/usr/src/testcenter/task-runner/scripts
       - ./test/api:/usr/src/testcenter/task-runner/test/api
       - ./test/config.docker.json:/usr/src/testcenter/task-runner/test/config.json
+    environment:
+      # the hooks sign tokens for the files like the backend does
+      FILE_TOKEN_KEY: ${FILE_TOKEN_KEY}
     networks:
       - testcenter
 

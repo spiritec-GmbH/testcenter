@@ -15,6 +15,7 @@ export class MockBackendService {
       resources: TestResources,
       widgets: {},
       directDownloadPath: 'v1/Resource',
+      fileToken: { token: '1797638400.signature', renewIn: 3600 },
       firstStart: false,
       workspaceId: Object.keys(TestBookletXmlVariants).indexOf(testId),
       presetBookletStates: { }

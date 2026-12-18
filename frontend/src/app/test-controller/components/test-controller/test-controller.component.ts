@@ -20,6 +20,7 @@ import { BackendService } from '../../services/backend.service';
 import { TestControllerService } from '../../services/test-controller.service';
 import { CommandService } from '../../services/command.service';
 import { TestLoaderService } from '../../services/test-loader.service';
+import { FileTokenService } from '../../services/file-token.service';
 import { TimerData } from '../../classes/test-controller.classes';
 import { MissingBookletError } from '../../classes/missing-booklet-error.class';
 import { ReviewPanelComponent } from '../review-panel/review-panel.component';
@@ -87,6 +88,7 @@ export class TestControllerComponent implements OnInit, OnDestroy {
               private messageService: MessageService,
               public toolbarWidgets: ToolbarWidgetService,
               private errorHandler: AppErrorHandler,
+              private fileTokenService: FileTokenService,
               @Inject('IS_PRODUCTION_MODE') public isProductionMode: boolean) { }
 
   // Whether there is currently nothing ready to show to the testee yet: either the test itself is
@@ -393,6 +395,7 @@ export class TestControllerComponent implements OnInit, OnDestroy {
       document.exitFullscreen();
     }
     this.headerService.isHeaderHidden = false;
+    this.fileTokenService.stop();
   }
 
   @HostListener('window:unload', ['$event'])

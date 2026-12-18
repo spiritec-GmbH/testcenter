@@ -18,6 +18,7 @@ data:
     env CDN_TEST_FILES;
     env CDN_CACHE_SECONDS;
     env BROWSER_CACHE_SECONDS;
+    env FILE_TOKEN_KEY;
 
     worker_processes auto; # The special value auto allows binding worker processes automatically to available CPUs
     worker_cpu_affinity auto; # The optional mask parameter can be used to limit the CPUs available for automatic binding
@@ -96,7 +97,8 @@ data:
       lua_code_cache on;
       lua_shared_dict dns_cache 12k;
       lua_package_path "/usr/share/nginx/auth/?.lua;;";
-      init_by_lua_block { require 'browser_cache' } # checks BROWSER_CACHE_SECONDS at startup
+      # checks BROWSER_CACHE_SECONDS and FILE_TOKEN_KEY at startup
+      init_by_lua_block { require 'browser_cache'; require 'file_token' }
 
       map $http_testmode $root {
         default /var/www/testcenter/data;

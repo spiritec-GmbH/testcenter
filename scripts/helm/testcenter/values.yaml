@@ -132,6 +132,10 @@ config:
     # -- How long browsers keep a file of the tests (player, unit, coding scheme, widget, media) without asking
     # again, in seconds. Its address changes whenever the file does, so a replaced file is loaded anew anyway.
     browserCacheSeconds: 86400
+    # -- Tokens for the files of the tests are handed out per window of this many minutes: everyone who starts a test
+    # within the same window gets the same one, so browsers and a CDN keep each file only once. A token stays valid
+    # for one to two windows; browsers ask for the next one in time.
+    fileTokenWindowMinutes: 360
 
   backend:
     # -- Enable WebSocket routing to the Broadcaster
@@ -238,6 +242,9 @@ secret:
     # -- Secret key used to generate and verify ALTCHA challenges
     # REQUIRED: Set a strong, randomly generated key, e.g. `openssl rand -hex 32`.
     serverKey: ""
+    # -- Key that signs the tokens in the addresses of the files of the tests; the file server gets it too
+    # REQUIRED: Set a strong, randomly generated key, e.g. `openssl rand -hex 32`.
+    fileTokenKey: ""
     # -- Initial Sys-Admin password, used only when creating the first administrator
     # PRODUCTION: Replace 'user123' with a strong password matching the configured password rules!
     adminInitPassword: user123

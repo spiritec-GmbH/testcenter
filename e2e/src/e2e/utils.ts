@@ -106,7 +106,7 @@ export const modifyPlayer = (rules: { replace: string | RegExp, with: string }[]
   cy.intercept(
     {
       url: new RegExp(
-        `${getTestUrls().fileServer}/file/static:group:[^\\/]+/ws_1/(v\\d+/)?Resource/verona-player-simple-6.0.html`
+        `${getTestUrls().fileServer}/file/[^\\/]+/ws_1/(v\\d+/)?Resource/verona-player-simple-6.0.html`
       )
     },
     req => {

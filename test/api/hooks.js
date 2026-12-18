@@ -1,6 +1,7 @@
 /* eslint-disable no-param-reassign, max-len */
 // eslint-disable-next-line import/no-unresolved
 const dreddHooks = require('hooks');
+const crypto = require('crypto');
 const fs = require('fs');
 const { Readable } = require('stream');
 const Multipart = require('../../node_modules/multi-part');
@@ -244,6 +245,17 @@ const addHugeFile = async (transaction, done) => {
   done();
 };
 
+// the example token in file.spec.yml, which is not valid
+const exampleFileToken = '1797638400.aW52YWxpZC1zaWduYXR1cmU';
+
+// a valid token for the files of workspace 1, signed like backend/src/helper/FileToken.class.php
+const insertFileToken = (transaction, done) => {
+  const expiry = Math.floor(Date.now() / 1000) + 3600;
+  const signature = crypto.createHmac('sha1', process.env.FILE_TOKEN_KEY).update(`1:${expiry}`).digest('base64url');
+  changeUri(transaction, { [exampleFileToken]: `${expiry}.${signature}` });
+  done();
+};
+
 const addResourceToExpectation = async (transaction, done) => {
   transaction.expected.body = fs.readFileSync(`${sampledataDir}/SAMPLE_UNITCONTENTS.HTM`).toString();
   done();
@@ -303,8 +315,12 @@ dreddHooks.before('specs > /workspace/{ws_id}/file > upload file > 403', attachU
 dreddHooks.before('specs > /workspace/{ws_id}/file > upload file > 404', attachUploadFile);
 dreddHooks.before('specs > /workspace/{ws_id}/file > upload file > 410', attachUploadFile);
 dreddHooks.before('specs > /workspace/{ws_id}/file > upload file > 413', addHugeFile);
-dreddHooks.beforeValidation('specs > /file/{group_token}/{+path} > get file by path > 200 > text/html;charset=utf-8', addResourceToExpectation);
-dreddHooks.beforeValidation('/file/{group_token}/{+path} > get file by path > 200 > text/html;charset=utf-8', addResourceToExpectation);
+dreddHooks.before('specs > /file/{file_token}/{+path} > get file by path > 200 > text/html;charset=utf-8', insertFileToken);
+dreddHooks.before('/file/{file_token}/{+path} > get file by path > 200 > text/html;charset=utf-8', insertFileToken);
+dreddHooks.before('specs > /file/{file_token}/{+path} > get file by path > 404', insertFileToken);
+dreddHooks.before('/file/{file_token}/{+path} > get file by path > 404', insertFileToken);
+dreddHooks.beforeValidation('specs > /file/{file_token}/{+path} > get file by path > 200 > text/html;charset=utf-8', addResourceToExpectation);
+dreddHooks.beforeValidation('/file/{file_token}/{+path} > get file by path > 200 > text/html;charset=utf-8', addResourceToExpectation);
 dreddHooks.beforeValidation('specs > /workspace/{ws_id}/report/log > get report of logs > 200 > text/csv;charset=utf-8', attachBOM);
 dreddHooks.beforeValidation('specs > /workspace/{ws_id}/report/response > get report of item responses > 200 > text/csv;charset=utf-8', attachBOM);
 dreddHooks.beforeValidation('specs > /workspace/{ws_id}/report/review > get report of item reviews > 200 > text/csv;charset=utf-8', attachBOM);
@@ -329,7 +345,7 @@ dreddHooks.before('specs > /user/{user_id}/password > change user-password > 400
 dreddHooks.before('specs > /workspace/{ws_id}/file > upload file > 409', skipTransaction);
 dreddHooks.before('specs > /workspace/{ws_id}/files > delete files > 409', skipTransaction);
 // The api tests store files in the filesystem; only S3 storage redirects (covered by `make test-backend-s3`).
-dreddHooks.before('specs > /file/{group_token}/{+path} > get file by path > 302', skipTransaction);
+dreddHooks.before('specs > /file/{file_token}/{+path} > get file by path > 302', skipTransaction);
 // Writing reviews needs a login in a mode that can review, but the sample test and its reviews belong to `test`
 // (run-hot-return), whose token every success case uses.
 dreddHooks.before('specs > /test/{test_id}/unit/{unit_name}/review > add review to unit > 201', skipTransaction);

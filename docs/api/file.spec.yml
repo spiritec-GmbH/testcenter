@@ -5,7 +5,7 @@ info:
   version: "%%%VERSION%%%"
 
 paths:
-  /file/{group_token}/{+path}:
+  /file/{file_token}/{+path}:
     get:
       summary: get file by path
       description: Retrieves a file from the workspace.
@@ -13,9 +13,11 @@ paths:
         - run test
       parameters:
         - in: path
-          name: group_token
-          description: the (group-)auth-token for the workspace
-          example: "static:group:sample_group"
+          name: file_token
+          description: |
+            token for the files of the workspace, as `GET /test/{test_id}` and `GET /test/{test_id}/file-token`
+            hand it out: `{expiry}.{signature}`, valid until the expiry (Unix timestamp)
+          example: "1797638400.aW52YWxpZC1zaWduYXR1cmU"
           required: true
           schema:
             type: string

@@ -43,10 +43,13 @@ following before you switch it on:
 
 - The contents of the tests are then stored at the provider of the CDN, for `CDN_CACHE_SECONDS` after they were last
   fetched from the Testcenter.
-- The address of each file contains a token of the test-takers' group. The Testcenter checks it whenever the CDN fetches
-  a file, so without a valid token nobody gets a file. Whoever knows the full address can load a file the CDN has already
-  stored for up to `CDN_CACHE_SECONDS` after the token has become invalid. The provider sees these addresses too.
-- Every group has its own token, so the CDN fetches each file once per group.
+- The address of each file contains a token that allows to read the files of the workspace (see
+  `FILE_TOKEN_KEY` and `FILE_TOKEN_WINDOW_MINUTES` in `.env.prod`). The Testcenter checks it whenever the CDN fetches a
+  file, so without a valid token nobody gets a file. Whoever knows the full address can load a file the CDN has already
+  stored for up to `CDN_CACHE_SECONDS` after the token has expired. The provider sees these addresses too.
+- Everyone who starts a test within the same window of `FILE_TOKEN_WINDOW_MINUTES` gets the same token, whatever their
+  group, so the CDN fetches each file once per window. A token stays valid for one to two windows; browsers get the next
+  one in time, so a test may run longer than a window.
 - The files of the tests are addressed with the time they were last changed, so a replaced file gets a new address and
   the CDN fetches it anew. Tests started after the change get it at once. Players, unit definitions, coding schemes and
   widgets carry the time of their own file. The media a player loads by itself (images, audio, video) carry the time of

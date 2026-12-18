@@ -85,6 +85,7 @@ class TestController extends Controller {
       // an object even when empty, so the frontend always gets a map
       'widgets' => (object) $workspace->getWidgets(),
       'directDownloadPath' => $workspace->getDirectDownloadPath(),
+      'fileToken' => FileToken::issue($workspace->getId(), time()),
       'firstStart' => !$test->running,
       'workspaceId' => $workspace->getId(),
       'presetBookletStates' => $testName->states
@@ -122,19 +123,26 @@ class TestController extends Controller {
   }
 
   // TODO move to separate controller bc route starts with /file , not with /test
+  /** The next token for the files of the test, before the one from `GET /test/{test_id}` expires. */
+  public static function getFileToken(Request $request, Response $response): Response {
+    /** @var AuthToken $authToken */
+    $authToken = $request->getAttribute('AuthToken');
+    return $response->withJson(FileToken::issue($authToken->getWorkspaceId(), time()));
+  }
+
   public static function getFile(Request $request, Response $response, $args): Response {
-    $groupTokenString = $request->getAttribute('group_token');
+    $fileToken = (string) $request->getAttribute('file_token');
     $path = ResourceVersion::removeFrom($args['path']);
     $workspaceId = (int) $request->getAttribute('ws_id');
 
-    if (!$groupTokenString) {
+    if (!$fileToken) {
       throw new HttpUnauthorizedException($request, 'No Token given');
     }
-    if (!self::sessionDAO()->groupTokenExists($workspaceId, $groupTokenString)) {
-      throw new HttpForbiddenException($request, 'Group-Token not valid');
+    if (!FileToken::isValid($fileToken, $workspaceId, time())) {
+      throw new HttpForbiddenException($request, 'File-Token not valid');
     }
     if (!str_starts_with($path, 'Resource/')) {
-      throw new HttpForbiddenException($request, "Access to file `$path` not allowed with group-token.");
+      throw new HttpForbiddenException($request, "Access to file `$path` not allowed with file-token.");
     }
 
     [$type, $fileName] = explode('/', $path, 2);

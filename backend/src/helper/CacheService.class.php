@@ -27,26 +27,6 @@ class CacheService {
     return true;
   }
 
-  static function storeAuthentication(PersonSession $personSession): void {
-    if (!self::connect()) {
-      return;
-    }
-    self::$redis->set(
-      'group-token:' . $personSession->getLoginSession()->getGroupToken(),
-      $personSession->getLoginSession()->getLogin()->getWorkspaceId(),
-      $personSession->getLoginSession()->getLogin()->getValidTo()
-        ? $personSession->getLoginSession()->getLogin()->getValidTo() - TimeStamp::now()
-        : 24 * 60 * 60
-    );
-  }
-
-  public static function removeAuthentication(PersonSession $personSession): void {
-    if (!self::connect()) {
-      return;
-    }
-    self::$redis->del('group-token:' . $personSession->getPerson()->getToken());
-  }
-
   public static function storeFile(StoragePath $filePath): void {
     if (!SystemConfig::$cacheServer_includeFiles) {
       return;
