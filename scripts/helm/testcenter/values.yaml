@@ -129,6 +129,9 @@ config:
     # Disable if Redis memory is limited or file access is infrequent.
     # The anchor `&redisCacheFiles` allows reusing this value in other sections.
     redisCacheFiles: &redisCacheFiles false
+    # -- How long browsers keep a file of the tests (player, unit, coding scheme, widget) without asking again, in
+    # seconds. Its address changes whenever the file does, so a replaced file is loaded anew anyway.
+    browserCacheSeconds: 86400
 
   backend:
     # -- Enable WebSocket routing to the Broadcaster

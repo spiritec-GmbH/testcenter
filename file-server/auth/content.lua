@@ -6,10 +6,16 @@ end
 
 -- authenticated resources: keep shared caches from storing them and serving them on without re-checking the token.
 -- The CDN of the Testcenter is the exception: it may keep them for a while, under their URL with the group token.
+-- With its version in the URL, a file never changes under it, so the browser may keep it for BROWSER_CACHE_SECONDS
+-- without asking again; the CDN still only for CDN_CACHE_SECONDS, since it does not check the token again.
 -- Set for every path this handler serves.
 local cdn = require 'cdn'
+local browser_cache = require 'browser_cache'
+local browser_max_age = ngx.ctx.versioned and "max-age=" .. browser_cache.seconds .. ", immutable" or "max-age=0"
 if cdn.active then
-  ngx.header["Cache-Control"] = "public, max-age=0, s-maxage=" .. cdn.cache_seconds
+  ngx.header["Cache-Control"] = "public, " .. browser_max_age .. ", s-maxage=" .. cdn.cache_seconds
+elseif ngx.ctx.versioned then
+  ngx.header["Cache-Control"] = "private, " .. browser_max_age
 else
   ngx.header["Cache-Control"] = "private"
 end

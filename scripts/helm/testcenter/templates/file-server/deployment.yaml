@@ -93,6 +93,8 @@ spec:
               value: {{ .Values.config.cdn.testFiles | quote }}
             - name: CDN_CACHE_SECONDS
               value: {{ .Values.config.cdn.cacheSeconds | quote }}
+            - name: BROWSER_CACHE_SECONDS
+              value: {{ .Values.config.fileServer.browserCacheSeconds | quote }}
           volumeMounts:
             {{- if not .Values.objectStore.enabled }}
             - name: backend-volume

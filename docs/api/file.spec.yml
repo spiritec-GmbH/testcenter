@@ -21,7 +21,11 @@ paths:
             type: string
         - in: path
           name: path
-          description: filename and path
+          description: |
+            filename and path: `ws_{workspace id}/Resource/{file name}`, optionally with the version of the file in
+            front of `Resource/`: `ws_{workspace id}/v{modification time}/Resource/{file name}`, where the modification
+            time is a Unix timestamp. Both deliver the same file, whatever the version says. `GET /test/{test_id}`
+            names the files with their version, so that their address changes whenever they do.
           example: "ws_1/Resource/SAMPLE_UNITCONTENTS.HTM"
           required: true
           schema:
@@ -31,7 +35,10 @@ paths:
           description: |
             The file. The File-Server sends it with `Cache-Control: private`, or with
             `public, max-age=0, s-maxage=<CDN_CACHE_SECONDS>` if browsers load the files of the tests through a CDN
-            (`CDN_TEST_FILES`). Its error responses carry `Cache-Control: no-store`.
+            (`CDN_TEST_FILES`). With the version in the path, browsers may keep it without asking again:
+            `max-age=<BROWSER_CACHE_SECONDS>, immutable` (default a day) instead of `max-age=0` (and in addition to
+            `private`). Its error responses carry
+            `Cache-Control: no-store`.
           content:
             text/html;charset=utf-8:
               example: "(the file's content)"

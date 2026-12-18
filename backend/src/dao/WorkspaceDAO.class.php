@@ -633,6 +633,7 @@ class WorkspaceDAO extends DAO {
             unitFiles.id,
             resourceFiles.type,
             resourceFiles.name,
+            resourceFiles.modification_ts,
             unitNeedsResource.relationship_type
           from file_relations as bookletContainsUnit
             left join file_relations as unitNeedsResource
@@ -668,9 +669,9 @@ class WorkspaceDAO extends DAO {
    * @return array<string, array{path: string, label: string}> model => widget
    */
   public function getWidgets(): array {
-    /** @var list<array{verona_model: string, name: string, label: string}> $rows */
+    /** @var list<array{verona_model: string, name: string, label: string, modification_ts: string}> $rows */
     $rows = $this->_(
-      "select distinct on (verona_model) verona_model, name, label
+      "select distinct on (verona_model) verona_model, name, label, modification_ts
         from files
         where workspace_id = :ws_id
           and type = 'Resource'
@@ -683,7 +684,10 @@ class WorkspaceDAO extends DAO {
     );
     $widgets = [];
     foreach ($rows as $row) {
-      $widgets[$row['verona_model']] = ['path' => "Resource/{$row['name']}", 'label' => $row['label']];
+      $widgets[$row['verona_model']] = [
+        'path' => ResourceVersion::addTo("Resource/{$row['name']}", TimeStamp::fromSQLFormat($row['modification_ts'])),
+        'label' => $row['label']
+      ];
     }
     return $widgets;
   }

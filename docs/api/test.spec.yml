@@ -29,8 +29,14 @@ paths:
           * `run-hot-return`, `run-hot-restart` and `run-trial` - only these types of test wil be broadcasted via Broadcaster, so they can be views in the group-monitor.
           * `run-review` and `run-trial` - only these can create, change and delete reviews.
 
+        `resources` maps each unit id of the booklet to the files it needs, by relation:
+        `{"UNIT1": {"usesPlayer": ["v1797596880/Resource/player.html"], "isDefinedBy": ["v1797596880/Resource/unit1.voud"]}}`.
+        Every path starts with the version of the file, its modification time as Unix timestamp, so it changes whenever
+        the file does; see `GET /file/{group_token}/{+path}`.
+
         `widgets` maps each widget model of the workspace (e.g. `PERIODIC_TABLE`) to the widget delivered for it, the
-        valid one with the highest version: `{"PERIODIC_TABLE": {"path": "Resource/periodic-1.1.html", "label": "…"}}`.
+        valid one with the highest version:
+        `{"PERIODIC_TABLE": {"path": "v1797596880/Resource/periodic-1.1.html", "label": "…"}}`.
         `path` can be downloaded like the other resources, `label` is the widget's name from its metadata. This is
         temporary: neither units nor booklets name a widget by id and version yet, so widgets are found by model alone.
       tags:
