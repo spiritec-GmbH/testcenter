@@ -606,6 +606,14 @@ class Workspace {
     return $widgets;
   }
 
+  /**
+   * The resource folder, with the version of the workspace's resources: players build the addresses of the media they
+   * load themselves from it, so it changes whenever any resource does.
+   */
+  public function getDirectDownloadPath(): string {
+    return ResourceVersion::addTo('Resource', $this->workspaceDAO->getLatestResourceModificationTime());
+  }
+
   public function getBookletResourcePaths(string $bookletId): array {
     $resourceList = $this->workspaceDAO->getBookletResourcePaths($bookletId);
     $resourceListStructured = [];

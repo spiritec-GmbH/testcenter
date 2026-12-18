@@ -468,6 +468,7 @@ export class UnithostComponent implements OnInit, OnDestroy {
     if (!this.tcs.currentUnit) throw new Error('Unit not loaded');
     if (!this.tcs.booklet) throw new Error('Booklet not loaded');
     const groupToken = this.mds.getAuthData()?.groupToken;
+    const workspaceUrl = `${this.fileServerService.getBaseUrl()}file/${groupToken}/ws_${this.tcs.workspaceId}`;
     const playerConfig: VeronaPlayerConfig = {
       enabledNavigationTargets: Object.keys(navigationState.targets)
         .filter(isVeronaNavigationTarget)
@@ -479,7 +480,7 @@ export class UnithostComponent implements OnInit, OnDestroy {
       unitTitle: this.tcs.currentUnit.label,
       unitId: this.tcs.currentUnit.alias,
       stateReportPolicy: 'eager', // for pre-verona-4-players which does not report by default
-      directDownloadUrl: `${this.fileServerService.getBaseUrl()}file/${groupToken}/ws_${this.tcs.workspaceId}/Resource`,
+      directDownloadUrl: `${workspaceUrl}/${this.tcs.directDownloadPath}`,
       sharedParameters: this.tcs.sharedParameters
     };
     if (

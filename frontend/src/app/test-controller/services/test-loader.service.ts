@@ -73,6 +73,7 @@ export class TestLoaderService extends BookletParserService<Unit, Testlet, Bookl
     }
 
     this.tcs.workspaceId = testData.workspaceId;
+    this.tcs.directDownloadPath = testData.directDownloadPath;
     this.widgetDelivery.setWidgets(testData.workspaceId, testData.widgets);
     this.tcs.testMode = new TestMode(testData.mode);
     this.presetBookletStates = testData.presetBookletStates;

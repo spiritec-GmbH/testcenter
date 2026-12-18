@@ -75,6 +75,7 @@ export class TestControllerService {
   testId = '';
   readonly state$ = new BehaviorSubject<TestControllerState>('INIT');
   workspaceId = 0;
+  directDownloadPath = 'Resource';
   totalLoadingProgress = 0;
   readonly unitContentReady$ = new BehaviorSubject<boolean>(false);
   testMode = new TestMode();
@@ -327,6 +328,7 @@ export class TestControllerService {
 
     this.timerWarningPoints = [];
     this.workspaceId = 0;
+    this.directDownloadPath = 'Resource';
 
     this.timeLeftSeconds = {};
     this.testState = {};

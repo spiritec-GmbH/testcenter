@@ -14,6 +14,7 @@ export class MockBackendService {
       laststate: TestTestState,
       resources: TestResources,
       widgets: {},
+      directDownloadPath: 'v1/Resource',
       firstStart: false,
       workspaceId: Object.keys(TestBookletXmlVariants).indexOf(testId),
       presetBookletStates: { }

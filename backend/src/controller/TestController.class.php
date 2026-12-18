@@ -84,6 +84,7 @@ class TestController extends Controller {
       'resources' => $workspace->getBookletResourcePaths($bookletFile->getName()),
       // an object even when empty, so the frontend always gets a map
       'widgets' => (object) $workspace->getWidgets(),
+      'directDownloadPath' => $workspace->getDirectDownloadPath(),
       'firstStart' => !$test->running,
       'workspaceId' => $workspace->getId(),
       'presetBookletStates' => $testName->states

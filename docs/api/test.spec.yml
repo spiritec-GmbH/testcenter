@@ -34,6 +34,10 @@ paths:
         Every path starts with the version of the file, its modification time as Unix timestamp, so it changes whenever
         the file does; see `GET /file/{group_token}/{+path}`.
 
+        `directDownloadPath` is the folder of the resources with the version of the workspace's resources in front, the
+        latest modification time of any of them: `v1797596880/Resource`. Players get it as `directDownloadUrl` and
+        build the addresses of the media they load themselves from it, so these change whenever any resource does.
+
         `widgets` maps each widget model of the workspace (e.g. `PERIODIC_TABLE`) to the widget delivered for it, the
         valid one with the highest version:
         `{"PERIODIC_TABLE": {"path": "v1797596880/Resource/periodic-1.1.html", "label": "…"}}`.
@@ -64,6 +68,7 @@ paths:
                 laststate: {"CURRENT_UNIT_ID": "1"}
                 xml: "(contents of a booklet.xml)"
                 widgets: {}
+                directDownloadPath: "v1797596880/Resource"
         "401":
           description: Not authenticated
           content:

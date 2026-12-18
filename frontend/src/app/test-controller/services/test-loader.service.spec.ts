@@ -139,6 +139,7 @@ describe('TestLoaderService', () => {
       expect(flattenTestlet(service.tcs.booklet?.units)).toEqual(flattenTestlet(TestBookletRoot));
       expect(service.tcs.booklet?.config).toEqual(TestBookletConfig);
       expect(service.tcs['players']).toEqual(TestPlayers);
+      expect(service.tcs.directDownloadPath).toEqual('v1/Resource');
     });
 
     describe('should load booklet, units, unit-contents and players in the right order and track progress', () => {
