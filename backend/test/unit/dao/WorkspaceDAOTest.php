@@ -143,8 +143,8 @@ class WorkspaceDAOTest extends TestCase {
 
     static::assertEquals(
       [
-        'MOLECULE_EDITOR' => ['path' => 'Resource/molecules-1.0.html', 'label' => 'Label of molecules-1.0.html'],
-        'PERIODIC_TABLE' => ['path' => 'Resource/periodic-1.10.html', 'label' => 'Label of periodic-1.10.html']
+        'MOLECULE_EDITOR' => ['path' => 'v1/Resource/molecules-1.0.html', 'label' => 'Label of molecules-1.0.html'],
+        'PERIODIC_TABLE' => ['path' => 'v1/Resource/periodic-1.10.html', 'label' => 'Label of periodic-1.10.html']
       ],
       $this->dbc->getWidgets()
     );

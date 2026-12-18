@@ -8,8 +8,14 @@ local uri = ngx.var.uri
 local fileName
 local token
 local wsId
+local version
 
-token, wsId, fileName = string.match(uri, "^/file/([^/]+)/ws_(%d+)/Resource/(.+)$")
+-- with or without the version of the file in front of `Resource/` (see backend ResourceVersion): the same file
+token, wsId, version, fileName = string.match(uri, "^/file/([^/]+)/ws_(%d+)/v(%d+)/Resource/(.+)$")
+if not token then
+  token, wsId, fileName = string.match(uri, "^/file/([^/]+)/ws_(%d+)/Resource/(.+)$")
+end
+ngx.ctx.versioned = version ~= nil
 
 if not token then
   ngx.status = ngx.HTTP_UNAUTHORIZED

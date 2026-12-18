@@ -6,7 +6,8 @@ if ngx.status >= 400 then
 end
 
 -- Through the CDN, files come from another origin than the page. Also on errors, so that the page can tell them apart.
-if cdn.active then
+-- CORS_ALLOW_ALL is for development: the headless e2e tests load the files from another origin too.
+if cdn.active or os.getenv('CORS_ALLOW_ALL') == 'true' then
   ngx.header['Access-Control-Allow-Origin'] = '*'
   ngx.header['Access-Control-Expose-Headers'] = 'Error-ID'
 end

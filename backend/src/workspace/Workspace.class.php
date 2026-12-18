@@ -610,7 +610,10 @@ class Workspace {
     $resourceList = $this->workspaceDAO->getBookletResourcePaths($bookletId);
     $resourceListStructured = [];
     foreach ($resourceList as $item) {
-      $resourceListStructured[$item['id']][$item['relationship_type']][] = "{$item['type']}/{$item['name']}";
+      $resourceListStructured[$item['id']][$item['relationship_type']][] = ResourceVersion::addTo(
+        "{$item['type']}/{$item['name']}",
+        TimeStamp::fromSQLFormat($item['modification_ts'])
+      );
       CacheService::storeFile($this->storageDirectory->createSubdirectory($item['type'])->createFilePath($item['name']));
     }
     return $resourceListStructured;

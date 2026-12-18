@@ -69,7 +69,9 @@ services:
     volumes:
       - ./file-server/nginx.conf:/etc/nginx/nginx.conf
       - ./file-server/auth/:/usr/share/nginx/auth
-      - ./file-server/cors.conf:/etc/nginx/conf.d/cors.conf
+    environment:
+      # the headless e2e tests load the files from http://file-server, another origin than the frontend's
+      CORS_ALLOW_ALL: "true"
     networks:
       - testcenter
 
