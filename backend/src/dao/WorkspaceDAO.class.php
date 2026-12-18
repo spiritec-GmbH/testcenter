@@ -692,6 +692,15 @@ class WorkspaceDAO extends DAO {
     return $widgets;
   }
 
+  /** The latest modification time of the workspace's resources, 0 if it has none. */
+  public function getLatestResourceModificationTime(): int {
+    $row = $this->_(
+      "select max(modification_ts) as latest from files where workspace_id = :ws_id and type = 'Resource'",
+      [':ws_id' => $this->workspaceId]
+    );
+    return TimeStamp::fromSQLFormat($row['latest'] ?? null);
+  }
+
   public function getWorkspaceHash(): string
   {
     return $this->_(

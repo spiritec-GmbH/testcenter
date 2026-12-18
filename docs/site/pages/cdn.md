@@ -8,8 +8,7 @@ Testcenter when many test-takers start at the same time. It is off by default an
 |---|---|---|---|
 | JavaScript, styles, fonts (with a hash in the file name) | CDN | one year | one year |
 | Images and icons in `assets/` | CDN | `CDN_CACHE_SECONDS` | checked on every use |
-| Files of the tests: players, units, coding schemes, widgets (only with `CDN_TEST_FILES=true`) | CDN | `CDN_CACHE_SECONDS` | `BROWSER_CACHE_SECONDS` |
-| Files of the tests: media loaded by the players (only with `CDN_TEST_FILES=true`) | CDN | `CDN_CACHE_SECONDS` | checked on every use |
+| Files of the tests: players, units, media (only with `CDN_TEST_FILES=true`) | CDN | `CDN_CACHE_SECONDS` | `BROWSER_CACHE_SECONDS` |
 | Images uploaded by the superadmin (only with `CDN_TEST_FILES=true`) | CDN | one year | one year |
 | `index.html`, the API, WebSocket, the worker for the login protection | Testcenter | – | – |
 
@@ -48,10 +47,11 @@ following before you switch it on:
   a file, so without a valid token nobody gets a file. Whoever knows the full address can load a file the CDN has already
   stored for up to `CDN_CACHE_SECONDS` after the token has become invalid. The provider sees these addresses too.
 - Every group has its own token, so the CDN fetches each file once per group.
-- Players, unit definitions, coding schemes and widgets are addressed with the time they were last changed, so a
-  replaced file gets a new address and the CDN fetches it anew. Tests started after the change get it at once. The
-  media a player loads by itself (images, audio, video) are addressed without it: a replaced one reaches browsers only
-  after up to `CDN_CACHE_SECONDS`. To have it at once, clear the cache of the CDN.
+- The files of the tests are addressed with the time they were last changed, so a replaced file gets a new address and
+  the CDN fetches it anew. Tests started after the change get it at once. Players, unit definitions, coding schemes and
+  widgets carry the time of their own file. The media a player loads by itself (images, audio, video) carry the time of
+  the latest change to any resource of the workspace, since the player builds their addresses itself: after an upload
+  to the workspace, browsers and the CDN load them all once more.
 
 It has no effect in two cases, and the files are then loaded as without a CDN:
 

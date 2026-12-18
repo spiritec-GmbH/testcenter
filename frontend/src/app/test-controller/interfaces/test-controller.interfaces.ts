@@ -54,6 +54,7 @@ export interface TestData {
   laststate: { [k in TestStateKey]?: string };
   resources: TestDataResourcesMap;
   widgets: { [model: string]: { path: string; label: string } };
+  directDownloadPath: string;
   firstStart: boolean;
   workspaceId: number;
   presetBookletStates: { [ k :string]: string };
