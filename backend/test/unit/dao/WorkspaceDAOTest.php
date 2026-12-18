@@ -150,6 +150,45 @@ class WorkspaceDAOTest extends TestCase {
     );
   }
 
+  public function test_getUnitsOfTest(): void {
+    $storeUnit = function (string $name, array $errors = []): void {
+      $this->dbc->storeFile(new XMLFileUnit(new FileData(
+        path: StoragePath::fromString("ws_1/Unit/$name.xml"),
+        type: 'Unit',
+        id: strtoupper("unit.$name"),
+        validationReport: ['error' => $errors]
+      )));
+    };
+    $storeUnit('own');
+    $storeUnit('ref');
+    $storeUnit('broken', ['an error']);
+    $storeUnit('elsewhere');
+    $this->dbc->_(
+      "insert into file_relations(workspace_id, subject_name, subject_type, relationship_type, object_type, object_name)
+        values
+          (1, 'Booklet.xml', 'Booklet', 'containsUnit', 'Unit', 'own.xml'),
+          (1, 'Booklet.xml', 'Booklet', 'containsUnit', 'Unit', 'ref.xml'),
+          (1, 'Booklet.xml', 'Booklet', 'containsUnit', 'Unit', 'broken.xml'),
+          (1, 'own.xml', 'Unit', 'usesPlayer', 'Resource', 'verona-player-simple-6.0.html'),
+          (1, 'ref.xml', 'Unit', 'usesPlayer', 'Resource', 'missnamed-player-simple-4.1.5.html'),
+          (1, 'ref.xml', 'Unit', 'isDefinedBy', 'Resource', 'content.voud')"
+    );
+
+    $units = array_map(
+      static fn(array $unit): array => [$unit['file']->getId(), $unit['playerId'], $unit['hasDefinitionFile']],
+      $this->dbc->getUnitsOfTest(2)
+    );
+    $this->assertSameIgnoringOrder(
+      [
+        ['UNIT.OWN', 'verona-player-simple-4.0.html', false],
+        ['UNIT.REF', 'missnamed-player-simple-4.1', true]
+      ],
+      $units
+    );
+    static::assertEquals([], $this->dbc->getUnitsOfTest(999));
+    static::assertEquals([], (new WorkspaceDAO(2))->getUnitsOfTest(2));
+  }
+
   public function test_getRelations(): void {
     $this->dbc->_(
       "insert into files(workspace_id, name, id, type, modification_ts, is_valid, size)
