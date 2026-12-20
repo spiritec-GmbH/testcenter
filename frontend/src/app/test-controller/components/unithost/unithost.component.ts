@@ -1,4 +1,4 @@
-import { merge, Subscription } from 'rxjs';
+import { firstValueFrom, merge, Subscription } from 'rxjs';
 import {
   Component, OnInit, OnDestroy, ViewChild, ElementRef
 } from '@angular/core';
@@ -87,7 +87,8 @@ export class UnithostComponent implements OnInit, OnDestroy {
         .subscribe(navigationDenial => this.handleNavigationDenial(navigationDenial));
       this.subscriptions.conditionsEvaluated = merge(
         this.tcs.navigation$.pipe(distinctUntilChanged(isEqualNavigation)),
-        this.tcs.configChanged$.pipe(
+        // the player gets the address of the media with the current file token in it
+        merge(this.tcs.configChanged$, this.fileTokenService.renewed$).pipe(
           withLatestFrom(this.tcs.navigation$),
           map(([, navigationState]) => navigationState)
         )
@@ -185,6 +186,8 @@ export class UnithostComponent implements OnInit, OnDestroy {
     }
 
     const navigation = await this.tcs.closeAllBuffers('handleReadyNotification');
+    // the player gets the address of the media with the token in it
+    await firstValueFrom(this.fileTokenService.whenFresh());
 
     // Meanwhile the testee may have navigated on, replacing the player that reported ready.
     if (source !== this.iFrameItemplayer?.contentWindow) return;
