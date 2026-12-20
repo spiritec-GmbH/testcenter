@@ -3,7 +3,7 @@
 ## Dateien über ein CDN laden
 
 - Browser können JavaScript, Stylesheets, Schriften und Bilder des Testcenters von einem Pull-CDN laden. Das entlastet den Server, wenn viele Testpersonen gleichzeitig starten. Auf Wunsch kommen auch die Dateien der Tests (Player, Aufgaben, Medien) vom CDN. Das CDN ist frei wählbar und standardmäßig ausgeschaltet. Siehe [CDN](https://pages.cms.hu-berlin.de/iqb/testcenter/pages/cdn.html).
-- Die Adressen der Testdateien enthalten nicht mehr das Token der Gruppe, sondern ein Token, das alle Testpersonen eines Arbeitsbereichs für eine einstellbare Zeit (Standard: sechs Stunden) gemeinsam bekommen. Ein CDN holt jede Datei dadurch nur noch einmal statt einmal pro Gruppe, und auch ohne CDN teilen sich Browser und Zwischenspeicher die Dateien über Gruppen hinweg. Das Token läuft nach einer bis zwei dieser Zeitspannen ab; laufende Tests holen sich rechtzeitig ein neues.
+- Die Adressen der Testdateien enthalten nicht mehr das Token der Gruppe, sondern ein Token, das alle Testpersonen eines Arbeitsbereichs für eine einstellbare Zeit (Standard: sechs Stunden) gemeinsam bekommen. Ein CDN holt jede Datei dadurch nur noch einmal statt einmal pro Gruppe, und auch ohne CDN teilen sich Browser und Zwischenspeicher die Dateien über Gruppen hinweg. Das Token läuft nach einer bis zwei dieser Zeitspannen ab; laufende Tests holen sich rechtzeitig ein neues, nach einem Standby des Geräts sofort beim Aufwachen und spätestens vor der nächsten Aufgabe. Weist der Server eine Datei trotzdem ab, holt der Test ein neues Token und lädt sie erneut. Der laufende Player erfährt das neue Token über `vopPlayerConfigChangedNotification` (`directDownloadUrl`); ob er es für Medien nutzt, die er danach lädt, hängt vom Player ab.
 
 ## Geänderte Testdateien
 
