@@ -2,7 +2,9 @@ import {
   ComponentFixture, fakeAsync, TestBed, tick
 } from '@angular/core/testing';
 import { ActivatedRoute, Params } from '@angular/router';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import {
+  BehaviorSubject, Observable, of, Subject
+} from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDividerModule } from '@angular/material/divider';
@@ -37,6 +39,7 @@ bookletConfig.setFromKeyValuePairs({
 const MockTestControllerService = {
   booklet: { config: bookletConfig },
   workspaceId: 1,
+  directDownloadPath: 'v1/Resource',
   testMode: {},
   currentUnitSequenceId: 1,
   currentUnit: getTestData().Units.u1,
@@ -74,8 +77,20 @@ describe('UnithostComponent', () => {
   let fixture: ComponentFixture<UnithostComponent>;
   let widgetDelivery: { findWidget: jasmine.Spy };
   let widgetRuntime: { open: jasmine.Spy; showUnavailable: jasmine.Spy };
+  let fileTokenService: {
+    token: string;
+    getWorkspaceUrl: () => string;
+    whenFresh: () => Observable<void>;
+    renewed$: Subject<void>;
+  };
 
   beforeEach(fakeAsync(() => {
+    fileTokenService = {
+      token: '100.first',
+      getWorkspaceUrl: () => `/api/file/${fileTokenService.token}/ws_1`,
+      whenFresh: () => of(undefined),
+      renewed$: new Subject<void>()
+    };
     widgetDelivery = {
       findWidget: jasmine.createSpy('findWidget').and.callFake((model: string) => (model === 'PERIODIC_TABLE' ?
         { title: 'IQB Widget Periodensystem Auswahl', html: of('<html></html>') } :
@@ -99,7 +114,7 @@ describe('UnithostComponent', () => {
         { provide: MainDataService, useValue: MockMainDataService },
         { provide: ActivatedRoute, useValue: MockActivatedRoute },
         { provide: MessageService, useValue: {} },
-        { provide: FileTokenService, useValue: { getWorkspaceUrl: () => '/api/file/100.token/ws_1' } },
+        { provide: FileTokenService, useValue: fileTokenService },
         { provide: WidgetDeliveryService, useValue: widgetDelivery },
         { provide: WidgetRuntimeService, useValue: widgetRuntime }
       ]
@@ -168,6 +183,19 @@ describe('UnithostComponent', () => {
     expect(sendToPrevious).not.toHaveBeenCalled();
     expect(sendToCurrent).not.toHaveBeenCalled();
   }));
+
+  it('gives the player the address of the media with the renewed file token', () => {
+    MockTestControllerService.navigation$.next({ targets: {} } as NavigationState);
+    const send = spyOn(currentPlayer(), 'postMessage');
+
+    fileTokenService.token = '200.second';
+    fileTokenService.renewed$.next();
+
+    expect(send).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      type: 'vopPlayerConfigChangedNotification',
+      playerConfig: jasmine.objectContaining({ directDownloadUrl: '/api/file/200.second/ws_1/v1/Resource' })
+    }), '*');
+  });
 
   describe('widget calls', () => {
     const call = {

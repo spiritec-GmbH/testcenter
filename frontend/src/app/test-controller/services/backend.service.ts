@@ -2,13 +2,18 @@ import { Inject, Injectable } from '@angular/core';
 import {
   HttpClient, HttpContext, HttpEvent, HttpEventType
 } from '@angular/common/http';
-import { Observable, Subscription } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
+import {
+  defer, Observable, Subscription, throwError
+} from 'rxjs';
+import {
+  catchError, filter, map, switchMap
+} from 'rxjs/operators';
 import {
   UnitsData, TestData, StateReportEntry, LoadingFile,
   KeyValuePairString, UnitStateUpdate, TestStateUpdate, Review, UnitReview, BookletReview
 } from '../interfaces/test-controller.interfaces';
 import { SKIP_AUTH_TOKEN } from '../../auth.interceptor';
+import { AppError } from '../../app.interfaces';
 import { FileTokenService } from './file-token.service';
 
 @Injectable({
@@ -126,19 +131,26 @@ export class BackendService {
   }
 
   getResource(workspaceId: number, path: string): Observable<LoadingFile> {
-    return this.http
+    // the address is read on each attempt, so a retry uses the renewed token
+    const request = defer(() => this.http
       .get(
         `${this.fileTokenService.getWorkspaceUrl(workspaceId)}/${path}`,
         {
-          // the group token in the URL authorizes the request; the header would follow a redirect to another
+          // the file token in the URL authorizes the request; the header would follow a redirect to another
           // origin and make the browser ask that origin for permission to send it (CORS preflight)
           context: new HttpContext().set(SKIP_AUTH_TOKEN, true),
           responseType: 'text',
           reportProgress: true,
           observe: 'events'
         }
-      )
+      ));
+    return this.fileTokenService.whenFresh()
       .pipe(
+        switchMap(() => request),
+        // the token expired anyway, e.g. because the clock of the device was changed
+        catchError((error: unknown) => ((error instanceof AppError && error.code === 403) ?
+          this.fileTokenService.renew().pipe(switchMap(() => request)) :
+          throwError(() => error))),
         map((event: HttpEvent<any>) => {
           switch (event.type) {
             case HttpEventType.ResponseHeader:
