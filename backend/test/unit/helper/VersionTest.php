@@ -11,10 +11,6 @@ use PHPUnit\Framework\TestCase;
  * @preserveGlobalState disabled
  */
 class VersionTest extends TestCase {
-  function setUp(): void {
-    SystemConfig::$system_version = '5.1.0';
-  }
-
   function test_isCompatible() {
     static::assertFalse(Version::isCompatible('5.2.0', '5.1.0'));
     static::assertTrue(Version::isCompatible('5.1.0', '5.1.0'));

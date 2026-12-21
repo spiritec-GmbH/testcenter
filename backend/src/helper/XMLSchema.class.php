@@ -21,7 +21,7 @@ class XMLSchema {
     $repo = $urlParts[1];
 
     $type = null;
-    foreach (SystemConfig::$system_xmlSchemaVersions as $fileType => $schema) {
+    foreach (SystemConfig::xmlSchemaVersions() as $fileType => $schema) {
       if ($schema['repo'] === $repo) {
         $type = $fileType;
       }

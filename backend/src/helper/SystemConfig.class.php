@@ -17,15 +17,6 @@ class SystemConfig {
   public static bool $cacheServer_includeFiles = false;
   public static array $bruteForceProtection_sessions = [];
   public static string $password_salt = "t";
-  public static string $system_version;
-  public static int $system_veronaMax;
-  public static int $system_veronaMin;
-  public static int $system_veronaWidgetMax;
-  public static int $system_veronaWidgetMin;
-  public static int $system_iqbStandardResponseMax;
-  public static int $system_iqbStandardResponseMin;
-  /** @var array<string, array{repo: string, min: int, max: int}> file type => schema repo and supported major versions */
-  public static array $system_xmlSchemaVersions;
   public static string $system_timezone = 'Europe/Berlin';
   public static bool $debug_useInsecurePasswords = false;
   public static bool $debug_useStaticTokens = false;
@@ -53,6 +44,13 @@ class SystemConfig {
   public static bool $login_requirePassword = false;
 
   /**
+   * package.json and definitions/compatibility.json, read on first use: most requests need neither, and reading them
+   * costs more than all environment variables together (open_basedir resolves every path)
+   */
+  private static ?object $packageJson = null;
+  private static ?array $compatibility = null;
+
+  /**
    * @param array<string, array<string, mixed>> $config section name => key => value
    * @throws Exception if a section and key name no configuration property
    */
@@ -70,23 +68,14 @@ class SystemConfig {
       }
     }
 
-    if (
-      (!isset(self::$system_version) or !self::$system_version) or
-      (!isset(self::$system_veronaMax) or !self::$system_veronaMax) or
-      (!isset(self::$system_veronaMin) or !self::$system_veronaMin) or
-      (!isset(self::$system_veronaWidgetMax) or !self::$system_veronaWidgetMax) or
-      (!isset(self::$system_veronaWidgetMin) or !self::$system_veronaWidgetMin)
-    ) {
-      self::applyVersionFromPackageJson();
-    }
-    self::applyCompatibilityDefinitions();
     self::verifyClassProperties();
   }
 
   private static function verifyClassProperties(): void {
-    foreach (get_class_vars(self::class) as $key => $value) {
-      if (!isset(self::$$key)) {
-        throw new Exception("Application config parameter is missing: $key!");
+    // the public properties only: the private ones are caches, filled on first use
+    foreach ((new ReflectionClass(self::class))->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+      if (!$property->isInitialized()) {
+        throw new Exception("Application config parameter is missing: {$property->getName()}!");
       }
     }
   }
@@ -200,25 +189,40 @@ class SystemConfig {
     return new S3PresignDeliveryConfig($storageDriver, getEnv('S3_PUBLIC_ENDPOINT') ?: null, $urlRenewalInterval);
   }
 
-  public static function applyVersionFromPackageJson(): void {
-    $packageJsonStr = file_get_contents(ROOT_DIR . '/package.json');
-    $packageJson = JSON::decode($packageJsonStr);
-    $v = "verona-player-api-versions";
-    self::$system_veronaMax = $packageJson->iqb->$v->max;
-    self::$system_veronaMin = $packageJson->iqb->$v->min;
-    $v = "verona-widget-api-versions";
-    self::$system_veronaWidgetMax = $packageJson->iqb->$v->max;
-    self::$system_veronaWidgetMin = $packageJson->iqb->$v->min;
-    $v = "iqb-standard-response-type";
-    self::$system_iqbStandardResponseMax = $packageJson->iqb->$v->max;
-    self::$system_iqbStandardResponseMin = $packageJson->iqb->$v->min;
-    self::$system_version = $packageJson->version;
+  public static function version(): string {
+    return self::packageJson()->version;
   }
 
-  private static function applyCompatibilityDefinitions(): void {
-    $compatibilityStr = file_get_contents(ROOT_DIR . '/definitions/compatibility.json');
-    $compatibility = JSON::decode($compatibilityStr, true);
-    self::$system_xmlSchemaVersions = $compatibility['xml-schema-versions'];
+  /** @return array{min: int, max: int} supported major versions */
+  public static function veronaPlayerApiVersions(): array {
+    return self::iqbVersionRange('verona-player-api-versions');
+  }
+
+  /** @return array{min: int, max: int} supported major versions */
+  public static function veronaWidgetApiVersions(): array {
+    return self::iqbVersionRange('verona-widget-api-versions');
+  }
+
+  /** @return array{min: int, max: int} supported major versions */
+  public static function iqbStandardResponseTypes(): array {
+    return self::iqbVersionRange('iqb-standard-response-type');
+  }
+
+  /** @return array<string, array{repo: string, min: int, max: int}> file type => schema repo and supported major versions */
+  public static function xmlSchemaVersions(): array {
+    self::$compatibility ??= JSON::decode(file_get_contents(ROOT_DIR . '/definitions/compatibility.json'), true);
+    return self::$compatibility['xml-schema-versions'];
+  }
+
+  /** @return array{min: int, max: int} */
+  private static function iqbVersionRange(string $key): array {
+    $range = self::packageJson()->iqb->$key;
+    return ['min' => $range->min, 'max' => $range->max];
+  }
+
+  private static function packageJson(): object {
+    self::$packageJson ??= JSON::decode(file_get_contents(ROOT_DIR . '/package.json'));
+    return self::$packageJson;
   }
 
   private static function boolEnv(string $name, bool $default = false): bool {
