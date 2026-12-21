@@ -161,3 +161,7 @@ FROM base AS prod
 # Copy prod dependencies
 COPY --chown=www-data:www-data --from=prod-composer /usr/src/testcenter/backend/vendor/ ./vendor/
 USER www-data
+
+# compile framework and backend classes into the opcache at server start
+COPY --chown=www-data:www-data backend/preload.php .
+COPY backend/config/preload.ini /usr/local/etc/php/conf.d/preload.ini
