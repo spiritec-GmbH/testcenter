@@ -14,7 +14,7 @@ class Version {
     }
 
     if (!$object) {
-      $object = SystemConfig::$system_version;
+      $object = SystemConfig::version();
     }
 
     $object = Version::split($object);
@@ -56,7 +56,7 @@ class Version {
 
   static function compare(string $subject, ?string $object = null): int {
     if (!$object) {
-      $object = SystemConfig::$system_version;
+      $object = SystemConfig::version();
     }
 
     $object = Version::split($object);

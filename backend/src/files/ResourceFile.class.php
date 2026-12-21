@@ -285,8 +285,7 @@ class ResourceFile extends File {
     if (!$this->veronaModel) {
       $this->report('error', 'Widget without model.');
     }
-    $min = SystemConfig::$system_veronaWidgetMin;
-    $max = SystemConfig::$system_veronaWidgetMax;
+    ['min' => $min, 'max' => $max] = SystemConfig::veronaWidgetApiVersions();
     $major = (int) explode('.', $this->veronaVersion)[0];
     if ($major < $min or $major > $max) {
       $this->report('error', "Verona widget version `$this->veronaVersion` is not supported (only $min to $max).");

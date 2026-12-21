@@ -108,7 +108,7 @@ class XMLFile extends File {
       $this->report('error', "Different xsd root-tag. Expected: `$expectedType` ");
     }
 
-    $supported = SystemConfig::$system_xmlSchemaVersions[$this->schema['type']];
+    $supported = SystemConfig::xmlSchemaVersions()[$this->schema['type']];
 
     if ($this->schema['major'] < $supported['min'] or $this->schema['major'] > $supported['max']) {
       $this->report(
@@ -121,7 +121,7 @@ class XMLFile extends File {
   }
 
   private function describeExpectedSchema(): string {
-    $expected = SystemConfig::$system_xmlSchemaVersions[$this->getRootTagName()];
+    $expected = SystemConfig::xmlSchemaVersions()[$this->getRootTagName()];
     return "Expected a schema URL like `https://w3id.org/iqb/spec/{$expected['repo']}/<version>` "
       . "with major version {$expected['min']} to {$expected['max']}.";
   }
