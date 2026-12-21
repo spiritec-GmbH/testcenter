@@ -11,6 +11,7 @@
 
 ## Änderungen
 
+- Das Backend braucht für jede Anfrage deutlich weniger Rechenzeit. Bei vielen gleichzeitigen Testpersonen antwortet es dadurch länger schnell und verkraftet mehr Testpersonen auf derselben Hardware.
 - Wer die Seite während eines Tests neu lädt oder einen begonnenen Test fortsetzt, gelangt schneller zurück in den Test. Der Browser holt Bearbeitungsstand und Antworten aller Aufgaben mit einer einzigen Anfrage; bisher stellte er eine Anfrage pro Aufgabe. Das entlastet auch Server und Datenbank. Der erste Start wird ebenfalls schneller, wenn Aufgaben ihren Inhalt direkt in der Unit-XML enthalten.
 
 ## Fehlerbehebungen
@@ -21,6 +22,7 @@
 
 ## Betrieb & Schnittstellen
 
+- Das Backend-Image lädt den Code des Backends und seiner Frameworks beim Start fest in den Opcache (`opcache.preload`, siehe `backend/preload.php`). Wer Dateien in einen laufenden Backend-Container kopiert oder einhängt, muss ihn danach neu starten, damit sie wirken. Das Entwicklungs-Image lädt nichts vor.
 - Neue Variablen `CDN_URL` (Helm: `config.cdn.url`, Standard leer), `CDN_TEST_FILES` (Helm: `config.cdn.testFiles`, Standard `false`) und `CDN_CACHE_SECONDS` (Helm: `config.cdn.cacheSeconds`, Standard `1800`): `CDN_URL` ist die Adresse eines Pull-CDN, von der Browser die statischen Dateien des Frontends laden. `CDN_TEST_FILES=true` lädt auch die Dateien der Tests von dort; mit S3-Speicher oder ohne File-Server hat es keine Wirkung. `CDN_CACHE_SECONDS` legt fest, wie lange das CDN die Testdateien und die Dateien aus `assets/` behält. Eigene Regeln für `Cache-Control` im Reverse Proxy, etwa Traefik-Labels, müssen dafür entfallen, weil sie die Header des Testcenters ersetzen.
 - JavaScript, Stylesheets und Schriften mit Hash im Dateinamen tragen jetzt auch ohne CDN `Cache-Control: public, max-age=31536000, immutable`. Browser fragen sie nach dem ersten Laden nicht erneut an.
 - Fehlerantworten des File-Servers tragen `Cache-Control: no-store`.
