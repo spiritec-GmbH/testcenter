@@ -31,6 +31,7 @@ class IsTestOwner {
       throw new HttpForbiddenException($request, "Access to test {$params['test_id']} is not provided.");
     }
 
+    Perf::mark('owner');
     return $handler->handle($request);
   }
 }

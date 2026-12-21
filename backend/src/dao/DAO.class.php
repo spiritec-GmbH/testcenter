@@ -51,10 +51,12 @@ class DAO {
   public function _(string $sql, array $replacements = [], $multiRow = false): ?array {
     $this->lastAffectedRows = null;
 
+    $perfStart = Perf::now();
     $sqlStatement = $this->pdoDBhandle->prepare($sql);
 
     try {
       $sqlStatement->execute($replacements);
+      Perf::db($perfStart);
     } catch (Exception $exception) {
       $caller = debug_backtrace(!DEBUG_BACKTRACE_PROVIDE_OBJECT | DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1]['function'];
       throw new Exception($exception->getMessage() . " ($caller)", 0, $exception);

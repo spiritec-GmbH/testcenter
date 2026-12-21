@@ -20,6 +20,7 @@ class RequireToken {
       return $handler->handle($request);
     }
 
+    Perf::mark('routing');
     $tokenString = $this->getTokenFromHeader($request);
     $sessionDAO = new SessionDAO();
     $testId = self::getTestIdFromRoute($request);
@@ -35,6 +36,7 @@ class RequireToken {
       $request = $request->withAttribute('ownsTest', $ownsTest);
     }
     $request = $request->withAttribute('AuthToken', $token);
+    Perf::mark('token');
     return $handler->handle($request);
   }
 

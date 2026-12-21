@@ -55,7 +55,10 @@ class BroadcastService {
       return;
     }
 
-    if (!CacheService::publish(BroadcastService::SESSION_CHANGES_CHANNEL, json_encode($sessionChanges))) {
+    $perfStart = Perf::now();
+    $published = CacheService::publish(BroadcastService::SESSION_CHANGES_CHANNEL, json_encode($sessionChanges));
+    Perf::broadcast($perfStart);
+    if (!$published) {
       error_log('Session changes not sent to the broadcaster: Redis is not configured or not reachable');
     }
   }
@@ -91,7 +94,9 @@ class BroadcastService {
       CURLOPT_HTTPHEADER => $headers,
     ]);
 
+    $perfStart = Perf::now();
     $curlResponse = curl_exec($curl);
+    Perf::broadcast($perfStart);
     $errorCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
 
     if (($errorCode === 0) or ($curlResponse === false)) {

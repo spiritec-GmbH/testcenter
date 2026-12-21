@@ -18,6 +18,10 @@ function fatalErrorHandler(Throwable $e): void {
 }
 
 
+// TEMPORARY - load test measurement, never merge
+require_once __DIR__ . '/src/helper/Perf.class.php';
+Perf::start();
+
 try {
   ini_set('display_errors', '0');
   ini_set('display_startup_errors', '0');
@@ -31,8 +35,10 @@ try {
   define('ROOT_DIR', realpath(dirname(__FILE__) . '/../'));
 
   require_once "vendor/autoload.php";
+  Perf::mark('autoload');
 
   SystemConfig::readEnvironment();
+  Perf::mark('config');
 
   if (isset($_SERVER['HTTP_TESTMODE']) and SystemConfig::$debug_allowTestMode) {
     error_log("{$_SERVER['HTTP_TESTMODE']}: [{$_SERVER['REQUEST_METHOD']}] {$_SERVER['REQUEST_URI']}");
@@ -41,6 +47,7 @@ try {
     date_default_timezone_set(SystemConfig::$system_timezone); // just to be safe. TimeStamp-class should be used everywhere anyway
     DB::connect();
   }
+  Perf::mark('dbconnect');
 
   $container = new Container();
   AppFactory::setContainer($container);
@@ -58,8 +65,10 @@ try {
   }
 
   include_once 'routes.php';
+  Perf::mark('setup');
 
   $app->run();
+  Perf::mark('run');
 
 } catch (Throwable $e) {
   fatalErrorHandler($e);
