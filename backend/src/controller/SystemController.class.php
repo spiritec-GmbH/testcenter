@@ -14,7 +14,7 @@ use Slim\Routing\Route;
 
 class SystemController extends Controller {
   public static function get(Request $request, Response $response): Response {
-    return $response->withJson(['version' => SystemConfig::$system_version]);
+    return $response->withJson(['version' => SystemConfig::version()]);
   }
 
   public static function getWorkspaces(Request $request, Response $response): Response {
@@ -90,7 +90,7 @@ class SystemController extends Controller {
   }
 
   public static function getVersion(Request $request, Response $response): Response {
-    return $response->withJson(['version' => SystemConfig::$system_version]);
+    return $response->withJson(['version' => SystemConfig::version()]);
   }
 
   public static function getConfig(Request $request, Response $response): Response {
@@ -111,16 +111,16 @@ class SystemController extends Controller {
 
     return $response->withJson(
       [
-        'version' => SystemConfig::$system_version,
+        'version' => SystemConfig::version(),
         'customTexts' => (object) $meta['customTexts'],
         'appConfig' => (object) $meta['appConfig'],
         'baseUrl' => Server::getUrl(),
         'bruteForceProtection' => SystemConfig::$bruteForceProtection_sessions,
-        'veronaPlayerApiVersionMin' => SystemConfig::$system_veronaMin,
-        'veronaPlayerApiVersionMax' => SystemConfig::$system_veronaMax,
-        'iqbStandardResponseTypeMin' => SystemConfig::$system_iqbStandardResponseMin,
-        'iqbStandardResponseTypeMax' => SystemConfig::$system_iqbStandardResponseMax,
-        'xmlSchemaVersions' => SystemConfig::$system_xmlSchemaVersions,
+        'veronaPlayerApiVersionMin' => SystemConfig::veronaPlayerApiVersions()['min'],
+        'veronaPlayerApiVersionMax' => SystemConfig::veronaPlayerApiVersions()['max'],
+        'iqbStandardResponseTypeMin' => SystemConfig::iqbStandardResponseTypes()['min'],
+        'iqbStandardResponseTypeMax' => SystemConfig::iqbStandardResponseTypes()['max'],
+        'xmlSchemaVersions' => SystemConfig::xmlSchemaVersions(),
         'fileServiceUri' => FileService::getUri(),
         'broadcastingServiceUri' => BroadcastService::getUri(),
         'supportedBrowsers' => $browsers,
