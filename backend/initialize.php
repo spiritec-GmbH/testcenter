@@ -26,8 +26,7 @@ define('ROOT_DIR', realpath(__DIR__ . '/..'));
 require_once "vendor/autoload.php";
 
 try {
-  SystemConfig::applyVersionFromPackageJson();
-  $systemVersion = SystemConfig::$system_version;
+  $systemVersion = SystemConfig::version();
   CLI::h1("IQB TESTCENTER BACKEND $systemVersion");
 
   if (file_exists(ROOT_DIR . '/backend/config/error.lock')) {
