@@ -11,6 +11,7 @@
 
 ## Änderungen
 
+- Der Webserver im Frontend-Container hält deutlich mehr gleichzeitige Verbindungen offen (16.384 statt 1.024 pro Prozess). Er leitet auch alle Anfragen an Backend und File-Server sowie die dauerhaften Verbindungen zum Broadcaster weiter und schloss bisher ab etwa 1.000 gleichzeitigen Testpersonen neue Verbindungen ohne Antwort.
 - Das Backend braucht für jede Anfrage deutlich weniger Rechenzeit. Bei vielen gleichzeitigen Testpersonen antwortet es dadurch länger schnell und verkraftet mehr Testpersonen auf derselben Hardware.
 - Wer die Seite während eines Tests neu lädt oder einen begonnenen Test fortsetzt, gelangt schneller zurück in den Test. Der Browser holt Bearbeitungsstand und Antworten aller Aufgaben mit einer einzigen Anfrage; bisher stellte er eine Anfrage pro Aufgabe. Das entlastet auch Server und Datenbank. Der erste Start wird ebenfalls schneller, wenn Aufgaben ihren Inhalt direkt in der Unit-XML enthalten.
 
