@@ -2,11 +2,10 @@
 /** @noinspection PhpUnhandledExceptionInspection */
 declare(strict_types=1);
 
-// TODO unit test
-
 use Psr\Http\Message\ResponseInterface;
 use Slim\Exception\HttpBadRequestException;
 use Slim\Exception\HttpForbiddenException;
+use Slim\Exception\HttpInternalServerErrorException;
 use Slim\Http\ServerRequest as Request;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
 use Slim\Routing\RouteContext;
@@ -18,16 +17,17 @@ class IsTestOwner {
     $route = $routeContext->getRoute();
     $params = $route->getArguments();
 
-    if (!isset($params['test_id']) or ((int) $params['test_id'] < 1)) {
+    if (!isset($params['test_id']) or !ctype_digit($params['test_id']) or (int) $params['test_id'] < 1) {
       throw new HttpBadRequestException($request, "No valid test-Id: {$params['test_id']}");
     }
 
-    /** @var AuthToken $authToken */
-    $authToken = $request->getAttribute('AuthToken');
+    // RequireToken reads it together with the token
+    $ownsTest = $request->getAttribute('ownsTest');
+    if (!is_bool($ownsTest)) {
+      throw new HttpInternalServerErrorException($request, 'Ownership of the test not read: RequireToken missing.');
+    }
 
-    $sessionDAO = new SessionDAO();
-
-    if (!$sessionDAO->ownsTest($authToken->getToken(), $params['test_id'])) {
+    if (!$ownsTest) {
       throw new HttpForbiddenException($request, "Access to test {$params['test_id']} is not provided.");
     }
 
