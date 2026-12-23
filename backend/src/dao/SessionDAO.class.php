@@ -4,6 +4,23 @@ declare(strict_types=1);
 
 class SessionDAO extends DAO {
   public function getToken(string $tokenString, array $requiredTypes): AuthToken {
+    return $this->readToken($tokenString, $requiredTypes, null)['token'];
+  }
+
+  /**
+   * Like getToken(), and finds out in the same query whether the person of the token owns the test. Only person tokens
+   * own tests.
+   *
+   * @return array{token: AuthToken, ownsTest: bool}
+   */
+  public function getTokenAndTestOwnership(string $tokenString, array $requiredTypes, int $testId): array {
+    return $this->readToken($tokenString, $requiredTypes, $testId);
+  }
+
+  /**
+   * @return array{token: AuthToken, ownsTest: bool}
+   */
+  private function readToken(string $tokenString, array $requiredTypes, ?int $testId): array {
     $tokenInfo = $this->_(
       'select
                     admin_sessions.token,
@@ -12,7 +29,8 @@ class SessionDAO extends DAO {
                     -1 as "workspaceId",
                     case when (users.is_superadmin) then \'super-admin\' else \'admin\' end as "mode",
                     valid_until as "validTo",
-                    \'[admins]\' as "group"
+                    \'[admins]\' as "group",
+                    false as "ownsTest"
                 from admin_sessions
                      left join users on (users.id = admin_sessions.user_id)
                 where
@@ -25,7 +43,10 @@ class SessionDAO extends DAO {
                     logins.workspace_id as "workspaceId",
                     logins.mode,
                     person_sessions.valid_until as "validTo",
-                    logins.group_name as "group"
+                    logins.group_name as "group",
+                    exists (
+                      select 1 from tests where tests.id = :testId and tests.person_id = person_sessions.id
+                    ) as "ownsTest"
                 from person_sessions
                      left join login_sessions on (person_sessions.login_sessions_id = login_sessions.id)
                      left join logins on (logins.name = login_sessions.name)
@@ -39,13 +60,14 @@ class SessionDAO extends DAO {
                     logins.workspace_id as "workspaceId",
                     logins.mode,
                     logins.valid_to as "validTo",
-                    logins.group_name as "group"
+                    logins.group_name as "group",
+                    false as "ownsTest"
                 from login_sessions
                      left join logins on (logins.name = login_sessions.name)
                 where
                     login_sessions.token = :token
             limit 1',
-      [':token' => $tokenString]
+      [':token' => $tokenString, ':testId' => $testId]
     );
 
     if ($tokenInfo == null) {
@@ -64,14 +86,17 @@ class SessionDAO extends DAO {
 
     TimeStamp::checkExpiration(0, TimeStamp::fromSQLFormat($tokenInfo['validTo']));
 
-    return new AuthToken(
-      $tokenInfo['token'],
-      (int) $tokenInfo['id'],
-      $tokenInfo['type'],
-      (int) $tokenInfo['workspaceId'],
-      $tokenInfo['mode'],
-      $tokenInfo['group']
-    );
+    return [
+      'token' => new AuthToken(
+        $tokenInfo['token'],
+        (int) $tokenInfo['id'],
+        $tokenInfo['type'],
+        (int) $tokenInfo['workspaceId'],
+        $tokenInfo['mode'],
+        $tokenInfo['group']
+      ),
+      'ownsTest' => (bool) $tokenInfo['ownsTest']
+    ];
   }
 
   public function getOrCreateLoginSession(string $name, string $password): LoginSession | FailedLogin {
@@ -516,20 +541,6 @@ class SessionDAO extends DAO {
     $codes2booklets = $codes2booklets ? array_change_key_case($codes2booklets, CASE_LOWER) : [];
 
     return isset($codes2booklets[$code]) and in_array($bookletName, $codes2booklets[$code]);
-  }
-
-  public function ownsTest(string $personToken, string $testId): bool {
-    $test = $this->_(
-      'select tests.locked from tests
-              inner join person_sessions on person_sessions.id = tests.person_id
-              where person_sessions.token=:token and tests.id=:testId',
-      [
-        ':token' => $personToken,
-        ':testId' => $testId
-      ]
-    );
-
-    return !!$test;
   }
 
   /**

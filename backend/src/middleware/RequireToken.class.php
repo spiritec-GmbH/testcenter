@@ -6,6 +6,7 @@ declare(strict_types=1);
 use Slim\Exception\HttpUnauthorizedException;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
 use Slim\Http\ServerRequest as Request;
+use Slim\Routing\RouteContext;
 
 class RequireToken {
   protected array $requiredTypes = [];
@@ -21,9 +22,25 @@ class RequireToken {
 
     $tokenString = $this->getTokenFromHeader($request);
     $sessionDAO = new SessionDAO();
-    $token = $sessionDAO->getToken($tokenString, $this->requiredTypes);
+    $testId = self::getTestIdFromRoute($request);
+    if ($testId === null) {
+      $token = $sessionDAO->getToken($tokenString, $this->requiredTypes);
+    } else {
+      // read with the token, so IsTestOwner needs no query of its own
+      ['token' => $token, 'ownsTest' => $ownsTest] = $sessionDAO->getTokenAndTestOwnership(
+        $tokenString,
+        $this->requiredTypes,
+        $testId
+      );
+      $request = $request->withAttribute('ownsTest', $ownsTest);
+    }
     $request = $request->withAttribute('AuthToken', $token);
     return $handler->handle($request);
+  }
+
+  private static function getTestIdFromRoute(Request $request): ?int {
+    $testId = RouteContext::fromRequest($request)->getRoute()?->getArgument('test_id');
+    return ($testId !== null and ctype_digit($testId) and (int) $testId > 0) ? (int) $testId : null;
   }
 
   function getTokenFromHeader(Request $request): string {
