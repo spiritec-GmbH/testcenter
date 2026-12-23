@@ -301,6 +301,63 @@ class TestDAOTest extends TestCase {
     static::assertEquals($expectedAfterUpdate, $resultAfterUpdate);
   }
 
+  function test_updateTestState_addsLogs() {
+    $this->dbc->updateTestState(
+      1,
+      [['key' => 'FOCUS', 'content' => 'HAS', 'timeStamp' => 5]],
+      [new TestLog(1, 'FOCUS', 5, 'HAS'), new TestLog(1, 'SECOND', 6)]
+    );
+
+    $logs = $this->dbc->_(
+      "select logentry, timestamp from test_logs where booklet_id = 1 and logentry <> 'sample log entry'",
+      [],
+      true
+    );
+    static::assertEquals(
+      [['logentry' => 'FOCUS : HAS', 'timestamp' => 5], ['logentry' => 'SECOND', 'timestamp' => 6]],
+      $logs
+    );
+  }
+
+  function test_updateTestState_testNotFound() {
+    try {
+      $this->dbc->updateTestState(999, [['key' => 'FOCUS', 'content' => 'HAS', 'timeStamp' => 5]], [new TestLog(999, 'FOCUS', 5)]);
+      static::fail('no error for a missing test');
+    } catch (HttpError $error) {
+      static::assertSame(404, $error->getCode());
+    }
+
+    static::assertEmpty($this->dbc->_('select * from test_logs where booklet_id = 999', [], true));
+  }
+
+  function test_updateUnitState_newUnitWithLogs() {
+    $result = $this->dbc->updateUnitState(
+      1,
+      'NEW_UNIT',
+      [['key' => 'PRESENTATION_PROGRESS', 'content' => 'some', 'timeStamp' => 7]],
+      'NEW_UNIT',
+      [new UnitLog(1, 'NEW_UNIT', 'PRESENTATION_PROGRESS', 7, 'some')]
+    );
+    static::assertEquals(['PRESENTATION_PROGRESS' => 'some'], $result);
+
+    $logs = $this->dbc->_("select logentry, timestamp from unit_logs where unit_name = 'NEW_UNIT'", [], true);
+    static::assertEquals([['logentry' => 'PRESENTATION_PROGRESS = some', 'timestamp' => 7]], $logs);
+
+    $updateTs = $this->dbc->_("select laststate_update_ts from units where test_id = 1 and name = 'NEW_UNIT'");
+    static::assertEquals(['PRESENTATION_PROGRESS' => 7], JSON::decode($updateTs['laststate_update_ts'], true));
+  }
+
+  function test_updateUnitState_storedTimestampsAreNoObject() {
+    // older versions stored an empty JSON array when no key had a timestamp
+    $this->dbc->_("update units set laststate_update_ts = '[]' where test_id = 1 and name = 'UNIT_1'");
+
+    $result = $this->dbc->updateUnitState(1, 'UNIT_1', [['key' => 'my_entry', 'content' => 'new', 'timeStamp' => 7]]);
+    static::assertEquals(['SOME_STATE' => 'WHATEVER', 'my_entry' => 'new'], $result);
+
+    $updateTs = $this->dbc->_("select laststate_update_ts from units where test_id = 1 and name = 'UNIT_1'");
+    static::assertEquals(['my_entry' => 7], JSON::decode($updateTs['laststate_update_ts'], true));
+  }
+
   function test_getCommands() {
     $expected = [
       new Command(1, 'COMMAND_C', 1597903000),
@@ -416,6 +473,17 @@ class TestDAOTest extends TestCase {
     ];
     $resultOverwrite = $this->dbc->getDataParts(1, 'UNIT.SAMPLE');
     static::assertEquals($expectedOverwrite, $resultOverwrite);
+  }
+
+  function test_updateDataParts_unitNotFound() {
+    foreach ([['all' => '{}'], []] as $dataParts) {
+      try {
+        $this->dbc->updateDataParts(1, 'NOT_EXISTING', $dataParts, 'the-response-type', 1597903001000);
+        static::fail('no error for a missing unit with ' . count($dataParts) . ' data parts');
+      } catch (HttpError $error) {
+        static::assertSame(404, $error->getCode());
+      }
+    }
   }
 
   function test_addUnitLogs() {
