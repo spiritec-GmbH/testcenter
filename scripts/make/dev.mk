@@ -96,9 +96,8 @@ composer-install:
 				--working-dir=/usr/src/testcenter/backend
 	cd $(TC_BASE_DIR) && make build service=backend
 
-# Resolves in the backend image, so packages are chosen for its PHP version and extensions. ext-apache is the Apache
-# SAPI, which the CLI never has. Root, as the mounted composer.lock belongs to the host user; COMPOSER_HOME and the
-# cache lie within open_basedir of local.php.ini.
+# Resolves in the backend image, so packages are chosen for its PHP version and extensions. Root, as the mounted
+# composer.lock belongs to the host user; COMPOSER_HOME and the cache lie within open_basedir of local.php.ini.
 composer-update:
 	cd $(TC_BASE_DIR) &&\
 	$(COMPOSE_DEV)\
@@ -109,7 +108,6 @@ composer-update:
 			--volume $(HOME)/.composer:/tmp/composer-cache\
 		backend php /var/www/testcenter/tools/composer update $(lib) $(flag)\
 				--no-interaction\
-				--ignore-platform-req=ext-apache\
 				--no-ansi\
 				--working-dir=/var/www/testcenter/backend
 	cd $(TC_BASE_DIR) && make build service=backend
