@@ -14,7 +14,7 @@ by default. PgBouncer is off by default everywhere.
 
 ## Persistent connections
 
-With `DB_PERSISTENT_CONNECTIONS=true`, a backend worker process (an Apache or PHP-FPM worker) opens its connection
+With `DB_PERSISTENT_CONNECTIONS=true`, a backend worker process (a PHP-FPM worker) opens its connection
 once and reuses it for all requests it serves. A connection that is still in a transaction at the end of a request
 is rolled back before it is reused. The backend keeps no other state in a database session.
 
@@ -25,12 +25,11 @@ open connections is then no longer the number of requests in progress, but the n
 backend instances × worker processes per instance  ≤  connections the database accepts
 ```
 
-PostgreSQL in the compose setup and in the Helm chart accepts 500 connections (`max_connections`). Workers per
-instance are Apache's `MaxRequestWorkers` (150 by default) or PHP-FPM's `pm.max_children`, depending on the backend
-image. Leave room for the start-up and maintenance connections as well.
+PostgreSQL in the compose setup and in the Helm chart accepts 500 connections (`max_connections`). The workers
+per instance are PHP-FPM's `pm.max_children` (300 by default, see [PHP-FPM](./scaling-php-fpm.md)). Leave room for the start-up and maintenance connections as well.
 
 - A single backend instance stays well below the limit, so persistent connections can be switched on directly.
-- With several backend instances (e.g. Helm with `deployment.backend.replicas` > 1 or autoscaling), the product can
+- From two backend instances on (e.g. Helm with `deployment.backend.replicas` > 1 or autoscaling), the product can
   exceed `max_connections`. New workers then fail with `too many clients already`. Put PgBouncer in front of
   PostgreSQL in that case.
 

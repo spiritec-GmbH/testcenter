@@ -51,6 +51,7 @@ RUN chown -R nginx:root /usr/share/nginx/html
 
 USER nginx
 COPY --chown=nginx:root --from=base /usr/src/testcenter/frontend/dist/browser /usr/share/nginx/html
+COPY frontend/nginx-main.conf /etc/nginx/nginx.conf
 COPY --chown=nginx:root frontend/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --chown=nginx:root --chmod=755 frontend/cdn.envsh /docker-entrypoint.d/16-cdn.envsh
 # The image fills in only variables that are set; one left unset would stay in the config as an nginx variable that
