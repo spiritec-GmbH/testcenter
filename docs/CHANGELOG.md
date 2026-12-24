@@ -13,11 +13,13 @@
 
 - Bei vielen gleichzeitigen Testpersonen scheitern Speicheranfragen nicht mehr mit 502 (in unseren Lasttests ab etwa 3.000 Testpersonen). Der Webserver im Frontend-Container öffnete für jede Anfrage an Backend und File-Server eine neue Verbindung und hatte dafür irgendwann keine freien Ports mehr; jetzt hält er die Verbindungen offen.
 - Der Webserver im Frontend-Container hält deutlich mehr gleichzeitige Verbindungen offen (16.384 statt 1.024 pro Prozess). Er leitet auch alle Anfragen an Backend und File-Server sowie die dauerhaften Verbindungen zum Broadcaster weiter und schloss bisher ab etwa 1.000 gleichzeitigen Testpersonen neue Verbindungen ohne Antwort.
+- Speichern belastet die Datenbank weniger: Bearbeitungsstand und Antworten brauchen pro Anfrage zwei statt fünf Datenbankabfragen und nur noch einen Commit.
 - Das Backend braucht für jede Anfrage deutlich weniger Rechenzeit. Bei vielen gleichzeitigen Testpersonen antwortet es dadurch länger schnell und verkraftet mehr Testpersonen auf derselben Hardware.
 - Wer die Seite während eines Tests neu lädt oder einen begonnenen Test fortsetzt, gelangt schneller zurück in den Test. Der Browser holt Bearbeitungsstand und Antworten aller Aufgaben mit einer einzigen Anfrage; bisher stellte er eine Anfrage pro Aufgabe. Das entlastet auch Server und Datenbank. Der erste Start wird ebenfalls schneller, wenn Aufgaben ihren Inhalt direkt in der Unit-XML enthalten.
 
 ## Fehlerbehebungen
 
+- Kommen mehrere Speicheranfragen zum selben Test oder zur selben Aufgabe gleichzeitig an, geht keine davon mehr verloren. Bisher konnte eine Anfrage den Bearbeitungsstand einer anderen überschreiben; in einem Test mit 100 gleichzeitigen Anfragen blieben nur 23 von 103 Einträgen erhalten.
 - Blockzeiten mit Sekundenanteil (etwa `<TimeMax minutes="2.5"/>`) laufen nach dem Neuladen der Seite mit der verbleibenden Zeit weiter, die Warnungen aus `unit_time_left_warnings` erscheinen, und die Anzeige zeigt keine Werte wie `0:60`. Die Zeit wird dabei auf ganze Sekunden gerundet. Bisher begann die Zeit nach dem Neuladen wieder von vorn, weil sie nur beim Start gespeichert wurde. (#1705)
 - Die Sprechblase für falsche Codes hat einen durchgehend weißen Hintergrund und einen 3 px breiten Rand. (#1547)
 - Die StarS-Codeeingabe zentriert die Symbole in den Tasten und in den Feldern für den eingegebenen Code. (#1494)

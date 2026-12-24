@@ -374,32 +374,46 @@ class TestDAO extends DAO {
   }
 
   // TODO use data-collection class for $statePatch (key-vale pairs)
-  public function updateTestState(int $testId, array $statePatch): array {
-    $testData = $this->_(
-      'select tests.laststate from tests where tests.id=:testId',
+  /**
+   * Applies the patch to the state of the test and adds the log entries, in one statement. A patch for the same test
+   * that arrives at the same time is applied after this one instead of overwriting it.
+   *
+   * @param array<array{key: string, content: mixed, timeStamp: int}> $statePatch
+   * @param TestLog[] $testLogs
+   * @return array<string, mixed> the state of the test after the patch
+   */
+  public function updateTestState(int $testId, array $statePatch, array $testLogs = []): array {
+    [$logRows, $logParams] = $this->testLogRows($testLogs);
+    $addLogs = $logRows
+      ? ", logs as (
+          insert into test_logs (booklet_id, logentry, timestamp)
+          select * from (values {$logRows}) as log where exists (select 1 from updated)
+        )"
+      : '';
+
+    $test = $this->_(
+      "with updated as (
+          update tests set
+            laststate = (case when jsonb_typeof(laststate) = 'object' then laststate else '{}' end)
+              || cast(:patch as jsonb),
+            timestamp_server = :timestamp
+          where id = :testId
+          returning laststate
+        ){$addLogs}
+        select laststate from updated",
       [
-        ':testId' => $testId
+        ':testId' => $testId,
+        ':patch' => json_encode((object) State::applyPatch($statePatch)['newState']),
+        ':timestamp' => TimeStamp::toSQLFormat(TimeStamp::now()),
+        ...$logParams
       ]
     );
 
-    if ($testData == null) {
-      throw new HttpError("Test not found", 404);
+    if ($test === null) {
+      throw new HttpError('Test not found', 404);
     }
 
-    $oldState = $testData['laststate'] ? JSON::decode($testData['laststate'], true) : [];
-    // TODO add column laststate_update_ts analogous to unit_state to avoid race conditions
-    $newState = State::applyPatch($statePatch, $oldState);
-
-    $this->_(
-      'update tests set laststate = :laststate, timestamp_server = :timestamp where id = :id',
-      [
-        ':laststate' => json_encode((object)$newState['newState']),
-        ':id' => $testId,
-        ':timestamp' => TimeStamp::toSQLFormat(TimeStamp::now())
-      ]
-    );
-
-    return $newState['newState'];
+    return JSON::decode($test['laststate'], true);
   }
 
   public function getUnitState(int $testId, string $unitName): array {
@@ -414,40 +428,72 @@ class TestDAO extends DAO {
     return $unitData ? JSON::decode($unitData['laststate'], true) : [];
   }
 
+  /**
+   * Applies the patch to the state of the unit and adds the log entries, in one statement. Each key of the patch
+   * replaces the stored one only if it is newer, so patches of the same unit may arrive in any order and at the same
+   * time.
+   *
+   * @param array<array{key: string, content: mixed, timeStamp: int}> $statePatch
+   * @param UnitLog[] $unitLogs
+   * @return array<string, mixed> the state of the unit after the patch
+   */
   public function updateUnitState(
     int $testId,
     string $unitName,
     array $statePatch,
-    string $originalUnitId = ''
+    string $originalUnitId = '',
+    array $unitLogs = []
   ): array {
-    $unitData = $this->_(
-      'select laststate, laststate_update_ts from units where test_id = :testId and name = :unitName',
-      [
-        ':testId' => $testId,
-        ':unitName' => $unitName
-      ]
-    );
-    $oldState = $unitData['laststate'] ? JSON::decode($unitData['laststate'], true) : [];
-    $oldStateUpdateTs = $unitData['laststate_update_ts'] ? JSON::decode($unitData['laststate_update_ts'], true) : [];
-    $newState = State::applyPatch($statePatch, $oldState, $oldStateUpdateTs);
+    $patch = State::applyPatch($statePatch);
+    [$logRows, $logParams] = $this->unitLogRows($unitLogs);
+    $addLogs = $logRows
+      ? ", logs as (
+          insert into unit_logs (unit_name, test_id, logentry, timestamp)
+          select * from (values {$logRows}) as log where exists (select 1 from upserted)
+        )"
+      : '';
 
     // todo save states in separate key-value table instead of JSON blob
-    $this->_(
-      'insert into units (test_id, name, laststate, laststate_update_ts, original_unit_id)
-      values (:testId, :unitName, :laststate, :laststate_update_ts, :originalUnitId)
-      on conflict (test_id, name) do update set
-        laststate = excluded.laststate,
-        laststate_update_ts = excluded.laststate_update_ts;',
+    $unit = $this->_(
+      "with upserted as (
+          insert into units (test_id, name, laststate, laststate_update_ts, original_unit_id)
+          values (:testId, :unitName, cast(:laststate as jsonb), cast(:updateTs as jsonb), :originalUnitId)
+          on conflict (test_id, name) do update set
+            laststate = (case when jsonb_typeof(units.laststate) = 'object' then units.laststate else '{}' end)
+              || coalesce(
+                (
+                  select jsonb_object_agg(patch.key, patch.value)
+                  from jsonb_each(excluded.laststate) as patch
+                  where (excluded.laststate_update_ts ->> patch.key)::numeric
+                    > coalesce((units.laststate_update_ts ->> patch.key)::numeric, 0)
+                ),
+                '{}'
+              ),
+            laststate_update_ts =
+              (case when jsonb_typeof(units.laststate_update_ts) = 'object' then units.laststate_update_ts else '{}' end)
+              || coalesce(
+                (
+                  select jsonb_object_agg(patch.key, patch.value)
+                  from jsonb_each(excluded.laststate_update_ts) as patch
+                  where (patch.value #>> '{}')::numeric
+                    > coalesce((units.laststate_update_ts ->> patch.key)::numeric, 0)
+                ),
+                '{}'
+              )
+          returning laststate
+        ){$addLogs}
+        select laststate from upserted",
       [
-        ':laststate' => json_encode((object)$newState['newState']),
-        ':laststate_update_ts' => json_encode($newState['updateTs']),
         ':testId' => $testId,
         ':unitName' => $unitName,
-        ':originalUnitId' => $originalUnitId
+        ':laststate' => json_encode((object) $patch['newState']),
+        ':updateTs' => json_encode((object) $patch['updateTs']),
+        ':originalUnitId' => $originalUnitId,
+        ...$logParams
       ]
     );
 
-    return $newState['newState'];
+    return JSON::decode($unit['laststate'], true);
   }
 
   public function lockTest(int $testId): array {
@@ -554,35 +600,56 @@ class TestDAO extends DAO {
     string $type,
     int $timestamp
   ): void {
-    if (empty($this->_(
-      'SELECT 1 FROM units WHERE test_id = :test_id AND name = :name;',
-      [':test_id' => $testId, ':name' => $unitName]
-    ))) {
-      throw new HttpError(
-        'Unit response could not be saved because the unit does not exist (yet). Please try again.',
-        404,
-        'Unit not found'
+    if (empty($dataParts)) {
+      $unit = $this->_(
+        'select 1 from units where test_id = :testId and name = :unitName',
+        [':testId' => $testId, ':unitName' => $unitName]
       );
+      if ($unit === null) {
+        throw self::unitNotFound();
+      }
+      return;
     }
-    foreach ($dataParts as $partId => $content) {
+
+    $rows = [];
+    $params = [
+      ':unitName' => $unitName,
+      ':testId' => $testId,
+      ':ts' => $timestamp,
+      ':responseType' => $type
+    ];
+    foreach (array_keys($dataParts) as $index => $partId) {
+      $rows[] = "(:unitName, :testId, :partId{$index}, :content{$index}, :ts, :responseType)";
+      $params[":partId{$index}"] = $partId;
+      $params[":content{$index}"] = $dataParts[$partId];
+    }
+
+    try {
       $this->_(
-      'insert into unit_data(unit_name, test_id, part_id, content, ts, response_type)
-            values (:unit_name, :test_id, :part_id, :content, :ts, :response_type)
-            on conflict (part_id, test_id, unit_name) do update set
-              content = excluded.content,
-              ts = excluded.ts,
-              response_type = excluded.response_type
-            where unit_data.ts < excluded.ts;',
-        [
-          ':unit_name' => $unitName,
-          ':test_id' => $testId,
-          ':part_id' => $partId,
-          ':content' => $content,
-          ':ts' => $timestamp,
-          ':response_type' => $type
-        ]
+        'insert into unit_data (unit_name, test_id, part_id, content, ts, response_type)
+          values ' . implode(', ', $rows) . '
+          on conflict (part_id, test_id, unit_name) do update set
+            content = excluded.content,
+            ts = excluded.ts,
+            response_type = excluded.response_type
+          where unit_data.ts < excluded.ts',
+        $params
       );
+    } catch (Exception $exception) {
+      // foreign_key_violation: the unit does not exist
+      if ($exception->getPrevious() instanceof PDOException and $exception->getPrevious()->getCode() === '23503') {
+        throw self::unitNotFound();
+      }
+      throw $exception;
     }
+  }
+
+  private static function unitNotFound(): HttpError {
+    return new HttpError(
+      'Unit response could not be saved because the unit does not exist (yet). Please try again.',
+      404,
+      'Unit not found'
+    );
   }
 
   // TODO unit test
@@ -598,62 +665,73 @@ class TestDAO extends DAO {
    * @param UnitLog[] $unitLogs
    */
   public function addUnitLogs(array $unitLogs): void {
-    if (empty($unitLogs)) {
+    [$rows, $params] = $this->unitLogRows($unitLogs);
+    if (!$rows) {
       return;
     }
 
+    $this->_("insert into unit_logs (unit_name, test_id, logentry, timestamp) values {$rows}", $params);
+  }
+
+  /**
+   * @param UnitLog[] $unitLogs
+   * @return array{string, array<string, mixed>} the rows of a VALUES list and their parameters
+   */
+  private function unitLogRows(array $unitLogs): array {
     foreach ($unitLogs as $unitLog) {
       if (!$unitLog instanceof UnitLog) {
         throw new InvalidArgumentException('All array elements must be UnitLog instances');
       }
     }
 
-    $placeholders = [];
+    $rows = [];
     $params = [];
-
-    /** @var UnitLog $log */
-    foreach ($unitLogs as $index => $log) {
-      $placeholders[] = "(:unitName{$index}, :testId{$index}, :logentry{$index}, :timestamp{$index})";
-
-      $params[":unitName{$index}"] = $log->unitName;
-      $params[":testId{$index}"] = $log->testId;
-      $params[":logentry{$index}"] = $log->logKey . ($log->logContent ? ' = ' . $log->logContent : '');
-      $params[":timestamp{$index}"] = $log->timestamp;
+    foreach (array_values($unitLogs) as $index => $log) {
+      $rows[] =
+        "(cast(:logUnitName{$index} as text), cast(:logTestId{$index} as bigint), " .
+        "cast(:logEntry{$index} as text), cast(:logTimestamp{$index} as bigint))";
+      $params[":logUnitName{$index}"] = $log->unitName;
+      $params[":logTestId{$index}"] = $log->testId;
+      $params[":logEntry{$index}"] = $log->logKey . ($log->logContent ? ' = ' . $log->logContent : '');
+      $params[":logTimestamp{$index}"] = $log->timestamp;
     }
 
-    $sql = 'insert into unit_logs (unit_name, test_id, logentry, timestamp) values ' . implode(', ', $placeholders);
-    $this->_($sql, $params);
+    return [implode(', ', $rows), $params];
   }
 
   /**
    * @param TestLog[] $testLogs
    */
   public function addTestLogs(array $testLogs): void {
-    if (empty($testLogs)) {
+    [$rows, $params] = $this->testLogRows($testLogs);
+    if (!$rows) {
       return;
     }
 
+    $this->_("insert into test_logs (booklet_id, logentry, timestamp) values {$rows}", $params);
+  }
+
+  /**
+   * @param TestLog[] $testLogs
+   * @return array{string, array<string, mixed>} the rows of a VALUES list and their parameters
+   */
+  private function testLogRows(array $testLogs): array {
     foreach ($testLogs as $testLog) {
       if (!$testLog instanceof TestLog) {
         throw new InvalidArgumentException('All array elements must be TestLog instances');
       }
     }
 
-    $placeholders = [];
+    $rows = [];
     $params = [];
-
-    /** @var TestLog $log */
-    foreach ($testLogs as $index => $log) {
-      $placeholders[] = "(:bookletId{$index}, :logentry{$index}, :timestamp{$index})";
-
-      $params[":bookletId{$index}"] = $log->testId;
-      $params[":logentry{$index}"] = $log->logKey . ($log->logContent ? ' : ' . $log->logContent : '');
-      $params[":timestamp{$index}"] = $log->timestamp;
+    foreach (array_values($testLogs) as $index => $log) {
+      $rows[] = "(cast(:logTestId{$index} as bigint), cast(:logEntry{$index} as text), cast(:logTimestamp{$index} as bigint))";
+      $params[":logTestId{$index}"] = $log->testId;
+      $params[":logEntry{$index}"] = $log->logKey . ($log->logContent ? ' : ' . $log->logContent : '');
+      $params[":logTimestamp{$index}"] = $log->timestamp;
     }
 
-    $sql = 'insert into test_logs (booklet_id, logentry, timestamp) values ' . implode(', ', $placeholders);
-
-    $this->_($sql, $params);
+    return [implode(', ', $rows), $params];
   }
 
   // TODO unit test

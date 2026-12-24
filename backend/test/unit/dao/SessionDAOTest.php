@@ -672,12 +672,24 @@ class SessionDAOTest extends TestCase {
     static::assertTrue($result);
   }
 
-  public function test_ownsTest() {
-    $result = $this->dbc->ownsTest('person-token', "1");
-    static::assertTrue($result);
+  public function test_getTokenAndTestOwnership() {
+    $result = $this->dbc->getTokenAndTestOwnership('person-token', ['person'], 1);
+    static::assertSame('person-token', $result['token']->getToken());
+    static::assertTrue($result['ownsTest']);
 
-    $result = $this->dbc->ownsTest('person-of-future-login-token', "1");
-    static::assertFalse($result);
+    $result = $this->dbc->getTokenAndTestOwnership('person-token', ['person'], 3);
+    static::assertFalse($result['ownsTest'], 'test of another person');
+
+    $result = $this->dbc->getTokenAndTestOwnership('person-token', ['person'], 999);
+    static::assertFalse($result['ownsTest'], 'test does not exist');
+
+    $result = $this->dbc->getTokenAndTestOwnership('admin_token', ['admin'], 1);
+    static::assertFalse($result['ownsTest'], 'admins own no tests');
+  }
+
+  public function test_getTokenAndTestOwnership_wrongTokenType() {
+    $this->expectException(HttpError::class);
+    $this->dbc->getTokenAndTestOwnership('person-token', ['admin'], 1);
   }
 
   public function test_getOrCreateGroupToken(): void {
