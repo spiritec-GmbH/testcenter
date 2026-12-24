@@ -384,8 +384,6 @@ class TestController extends Controller {
       'timeStamp' => 'REQUIRED'
     ]);
 
-    $newState = self::testDAO()->updateTestState($testId, $statePatch);
-
     $testLogs = array_map(
       static fn($entry) => new TestLog(
         $testId,
@@ -395,7 +393,7 @@ class TestController extends Controller {
       ),
       $statePatch
     );
-    self::testDAO()->addTestLogs($testLogs);
+    $newState = self::testDAO()->updateTestState($testId, $statePatch, $testLogs);
 
     BroadcastService::sessionChange(
       SessionChangeMessage::testState($authToken->getGroup(), $authToken->getId(), $testId, $newState)
@@ -457,8 +455,6 @@ class TestController extends Controller {
       $originalUnitId = '';
     }
 
-    $newState = self::testDAO()->updateUnitState($testId, $unitName, $statePatch, $originalUnitId);
-
     $unitLogs = array_map(
       static fn($entry) => new UnitLog(
         $testId,
@@ -469,7 +465,7 @@ class TestController extends Controller {
       ),
       $statePatch
     );
-    self::testDAO()->addUnitLogs($unitLogs);
+    $newState = self::testDAO()->updateUnitState($testId, $unitName, $statePatch, $originalUnitId, $unitLogs);
 
     BroadcastService::sessionChange(
       SessionChangeMessage::unitState(
@@ -571,10 +567,11 @@ class TestController extends Controller {
   }
 
   private static function updateTestState(int $testId, array $testSession, string $field, string $value): void {
-    $newState = self::testDAO()->updateTestState($testId, [
-      ['key' => $field, 'content' => $value, 'timeStamp' => TimeStamp::now() * 1000]
-    ]);
-    self::testDAO()->addTestLogs([new TestLog($testId, '"' . $field . '"', 0, $value)]);
+    $newState = self::testDAO()->updateTestState(
+      $testId,
+      [['key' => $field, 'content' => $value, 'timeStamp' => TimeStamp::now() * 1000]],
+      [new TestLog($testId, '"' . $field . '"', 0, $value)]
+    );
 
     $sessionChangeMessage = SessionChangeMessage::testState(
       $testSession['group_name'],
