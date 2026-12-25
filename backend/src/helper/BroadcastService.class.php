@@ -23,12 +23,41 @@ class BroadcastService {
     return ($response !== null) ? $bsToken : null;
   }
 
-  static function sessionChange(SessionChangeMessage $sessionChange): ?string {
-    return BroadcastService::send('push/session-change', json_encode($sessionChange));
+  /**
+   * Session changes travel through Redis pub/sub instead of HTTP: they are by far the most frequent messages, one with
+   * nearly every save of a test taker. Publishing takes well under a millisecond, opens no connection and does not
+   * wait for the broadcaster, so a slow or failed broadcaster cannot hold the requests of the test takers. A change
+   * published while the broadcaster is not subscribed is lost; a group monitor gets the full state of its sessions
+   * from the backend whenever it connects.
+   */
+  const SESSION_CHANGES_CHANNEL = 'broadcaster:session-changes';
+
+  static function sessionChange(SessionChangeMessage $sessionChange): void {
+    BroadcastService::publishSessionChanges([$sessionChange]);
   }
 
-  static function sessionChanges(array $sessionChanges): ?string {
-    return BroadcastService::send('push/session-changes', json_encode($sessionChanges));
+  /**
+   * @param SessionChangeMessage[] $sessionChanges An empty list is not sent.
+   */
+  static function sessionChanges(array $sessionChanges): void {
+    if ($sessionChanges === []) {
+      return;
+    }
+
+    BroadcastService::publishSessionChanges($sessionChanges);
+  }
+
+  /**
+   * @param SessionChangeMessage[] $sessionChanges
+   */
+  private static function publishSessionChanges(array $sessionChanges): void {
+    if (!SystemConfig::$broadcaster_url) {
+      return;
+    }
+
+    if (!CacheService::publish(BroadcastService::SESSION_CHANGES_CHANNEL, json_encode($sessionChanges))) {
+      error_log('Session changes not sent to the broadcaster: Redis is not configured or not reachable');
+    }
   }
 
   static function send(string $endpoint, string $message = '', string $verb = "POST"): ?string {
@@ -50,7 +79,10 @@ class BroadcastService {
       CURLOPT_RETURNTRANSFER => true,
       CURLOPT_ENCODING => "",
       CURLOPT_MAXREDIRS => 10,
-      CURLOPT_TIMEOUT => 5,
+      // Short timeouts: the backend calls the broadcaster within user requests (e.g. on every login), so an
+      // unreachable or overloaded broadcaster must not hold PHP workers for long.
+      CURLOPT_CONNECTTIMEOUT => 1,
+      CURLOPT_TIMEOUT => 2,
       CURLOPT_FOLLOWLOCATION => true,
       CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
       CURLOPT_CUSTOMREQUEST => $verb,
