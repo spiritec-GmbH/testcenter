@@ -231,6 +231,12 @@ secret:
     # The file server uses Redis for authorization and accessing cached static files, if so enabled.
     redisPassword: *redisPassword
 
+  broadcaster:
+    # -- Redis password for the broadcaster
+    # References the `redisPassword` anchor to ensure consistency.
+    # The broadcaster receives the changes of test sessions from the backend through Redis pub/sub.
+    redisPassword: *redisPassword
+
   backend:
     # -- Redis password for backend cache access
     # References the `redisPassword` anchor to ensure consistency.

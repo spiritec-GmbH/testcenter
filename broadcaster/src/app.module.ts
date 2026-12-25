@@ -5,6 +5,7 @@ import { TestSessionController } from './test-session/test-session.controller';
 import { MonitorController } from './monitor/monitor.controller';
 import { WebsocketGateway } from './common/websocket.gateway';
 import { TestSessionService } from './test-session/test-session.service';
+import { SessionChangeSubscriber } from './test-session/session-change.subscriber';
 import { ErrorHandler } from './common/error-handler';
 import { CommandController } from './command/command.controller';
 import { TesteeController } from './testee/testee.controller';
@@ -22,6 +23,7 @@ import { SystemController } from './system/system.controller';
   providers: [
     WebsocketGateway,
     TestSessionService,
+    SessionChangeSubscriber,
     TesteeService,
     {
       provide: APP_FILTER,

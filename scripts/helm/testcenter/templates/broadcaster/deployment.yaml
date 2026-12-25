@@ -36,6 +36,17 @@ spec:
           ports:
             - name: http-container
               containerPort: 3000
+          env:
+            # the backend publishes the changes of test sessions on the cache server (Redis pub/sub)
+            - name: REDIS_HOST
+              value: '{{ .Release.Name }}-cache-server'
+            - name: REDIS_PORT
+              value: '6379'
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-broadcaster-secret
+                  key: REDIS_PASSWORD
           {{- if .Values.deployment.broadcaster.resources }}
           resources:
             {{- .Values.deployment.broadcaster.resources | toYaml | nindent 12 }}

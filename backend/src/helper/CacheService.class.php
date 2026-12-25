@@ -18,7 +18,14 @@ class CacheService {
         self::$redis = new Redis([
           'host' => SystemConfig::$cacheServer_host,
           'port' => SystemConfig::$cacheServer_port,
-          'auth' => SystemConfig::$cacheServer_password
+          'auth' => SystemConfig::$cacheServer_password,
+          // each PHP process keeps its connection open across requests: a new connection per request would, with
+          // hundreds of requests a second, use up the free ports of the container
+          'persistent' => true,
+          // a request waits for an unreachable or hanging Redis no longer than for the broadcaster, instead of the
+          // 60 seconds of default_socket_timeout
+          'connectTimeout' => 1,
+          'readTimeout' => 1
         ]);
       } catch (RedisException $exception) {
         throw new Exception("Could not reach Cache-Service: " . $exception->getMessage());
@@ -81,6 +88,22 @@ class CacheService {
     if (!self::connect()) return;
 
     self::$redis->del("login-failed:$name:");
+  }
+
+  /**
+   * @return bool false if the message could not be published; Redis then is not configured or not reachable
+   */
+  public static function publish(string $channel, string $message): bool {
+    try {
+      if (!self::connect()) {
+        return false;
+      }
+      self::$redis->publish($channel, $message);
+      return true;
+    } catch (Exception $exception) {
+      error_log("Could not publish on `{$channel}`: " . $exception->getMessage());
+      return false;
+    }
   }
 
   public static function flush(): void {
