@@ -322,6 +322,8 @@ class WorkspaceTest extends TestCase {
       ->twice();
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ['valid.xml', 'P.HTML']);
@@ -341,6 +343,8 @@ class WorkspaceTest extends TestCase {
       )->twice();
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ['invalid.xml']);
@@ -374,6 +378,8 @@ class WorkspaceTest extends TestCase {
       )->twice();
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ['valid3.xml']);
@@ -422,6 +428,8 @@ class WorkspaceTest extends TestCase {
       )->twice();
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ['valid.xml']);
@@ -465,6 +473,8 @@ class WorkspaceTest extends TestCase {
       )->twice();
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ['valid.xml']);
@@ -532,6 +542,8 @@ class WorkspaceTest extends TestCase {
       ->times(6);
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
 
     $workspace = new Workspace(1);
@@ -564,6 +576,7 @@ class WorkspaceTest extends TestCase {
     $this->workspaceDaoMock->allows('storeRelations');
     $this->workspaceDaoMock->allows('getDependentFilesByTypes')->andReturn([]);
     $this->workspaceDaoMock->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ['valid.xml', 'P.HTML']);
@@ -585,6 +598,7 @@ class WorkspaceTest extends TestCase {
     $this->workspaceDaoMock->allows('storeRelations');
     $this->workspaceDaoMock->allows('getDependentFilesByTypes')->andReturn([]);
     $this->workspaceDaoMock->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ['valid.xml', 'P.HTML', 'R.VOUD']);
@@ -605,6 +619,7 @@ class WorkspaceTest extends TestCase {
     $this->workspaceDaoMock->allows('storeRelations');
     $this->workspaceDaoMock->allows('getDependentFilesByTypes')->andReturn([]);
     $this->workspaceDaoMock->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ['valid.xml', 'P.HTML', 'R.VOUD']);
@@ -635,6 +650,7 @@ class WorkspaceTest extends TestCase {
     $this->workspaceDaoMock->allows('storeRelations');
     $this->workspaceDaoMock->allows('getDependentFilesByTypes')->andReturn([]);
     $this->workspaceDaoMock->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ['dup-player-copy.html', 'valid_unit.xml']);
@@ -691,6 +707,8 @@ class WorkspaceTest extends TestCase {
       ->times(6);
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
 
     $workspace = new Workspace(1);
@@ -758,6 +776,8 @@ class WorkspaceTest extends TestCase {
       ->times(6);
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ["archive.zip"]);
@@ -806,6 +826,8 @@ class WorkspaceTest extends TestCase {
       ->times(5);
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     $result = $workspace->importUncategorizedFiles($this->stagingPath, ["archive.zip"]);
@@ -848,6 +870,8 @@ class WorkspaceTest extends TestCase {
       ->times(4);
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
 
@@ -894,6 +918,8 @@ class WorkspaceTest extends TestCase {
       ->twice();
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     file_put_contents($this->stagingPath . '/archive.zip', ZipForTest::createContent([
@@ -959,6 +985,8 @@ class WorkspaceTest extends TestCase {
       ->times(6);
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
 
@@ -1033,6 +1061,8 @@ class WorkspaceTest extends TestCase {
       ->times(2);
     $this->workspaceDaoMock
       ->expects('updateContentTypeBasedOnRemainingTesttakers');
+    $this->workspaceDaoMock
+      ->expects('refreshPlannerStatistics');
 
     $workspace = new Workspace(1);
     file_put_contents($this->stagingPath . '/testtakers.xml', self::dangerousTesttakers);

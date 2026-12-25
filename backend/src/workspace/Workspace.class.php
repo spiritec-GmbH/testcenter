@@ -225,6 +225,7 @@ class Workspace {
     }
 
     $this->workspaceDAO->updateContentTypeBasedOnRemainingTesttakers();
+    $this->workspaceDAO->refreshPlannerStatistics();
 
     return $filesAfterSorting;
   }
@@ -422,9 +423,12 @@ class Workspace {
 
     // One transaction for the whole workspace: left to itself `storeFile` commits per file, and every commit
     // is a disk flush. It also makes the pass atomic.
-    return $this->workspaceDAO->transactional(
+    $stats = $this->workspaceDAO->transactional(
       fn(): array => $this->storeAllFilesInTransaction($workspaceCache)
     );
+    // after the commit, so the counts include the stored rows
+    $this->workspaceDAO->refreshPlannerStatistics();
+    return $stats;
   }
 
   /**
