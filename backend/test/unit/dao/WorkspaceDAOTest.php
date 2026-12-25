@@ -23,6 +23,26 @@ class WorkspaceDAOTest extends TestCase {
     $this->dbc->runFile(ROOT_DIR . '/backend/test/unit/testdata.sql');
   }
 
+  public function test_refreshPlannerStatistics(): void {
+    $this->dbc->_('analyze files, logins');
+    // written past the DAO, so it does not know files changed
+    $this->dbc->_("delete from files where name = 'Booklet-no-test.xml'");
+    $this->dbc->deleteLoginSource('testdata.sql');
+
+    $this->dbc->refreshPlannerStatistics();
+
+    static::assertSame($this->countRows('logins'), $this->estimateRows('logins'));
+    static::assertSame($this->countRows('files') + 1, $this->estimateRows('files'));
+  }
+
+  private function countRows(string $table): int {
+    return (int) $this->dbc->_("select count(*) from $table")['count'];
+  }
+
+  private function estimateRows(string $table): int {
+    return (int) $this->dbc->_('select reltuples from pg_class where relname = :table', [':table' => $table])['reltuples'];
+  }
+
   public function test_getGlobalIds(): void {
     $expectation = [
       1 => [
