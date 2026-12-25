@@ -5,6 +5,8 @@ declare(strict_types=1);
 class WorkspaceDAO extends DAO {
   private int $workspaceId;
   private StorageDirectory $workspaceDirectory;
+  /** @var array<string, true> tables written since the last refreshPlannerStatistics(), as keys */
+  private array $tablesWithChangedRows = [];
 
   public function __construct(int $workspaceId) {
     parent::__construct();
@@ -121,6 +123,7 @@ class WorkspaceDAO extends DAO {
     $sql = rtrim($sql, ",");
 
     $this->_($sql, [], true);
+    $this->rowsChangedIn('logins');
 
     $this->updateValidUntilInPersonSession();
 
@@ -135,6 +138,7 @@ class WorkspaceDAO extends DAO {
         ':ws_id' => $this->workspaceId
       ]
     );
+    $this->rowsChangedIn('logins');
     return $this->lastAffectedRows;
   }
 
@@ -143,10 +147,12 @@ class WorkspaceDAO extends DAO {
    * @return array{deleted: int, added: int}
    */
   public function updateAssetAssignmentSource(string $source, array $assignments): array {
+    $this->rowsChangedIn('asset_assignment');
     return (new AssetDAO())->updateXmlAssignments($this->workspaceId, $source, $assignments);
   }
 
   public function deleteAssetAssignmentSource(string $source): int {
+    $this->rowsChangedIn('asset_assignment');
     return (new AssetDAO())->deleteXmlAssignments($this->workspaceId, $source);
   }
 
@@ -203,10 +209,13 @@ class WorkspaceDAO extends DAO {
         ]
       );
     });
+    $this->rowsChangedIn('files', 'file_relations', 'unit_defs_attachments');
   }
 
   public function deleteFile(FileData $file): void {
     $this->_("delete from files where workspace_id = ? and name = ? and type = ?", [$this->workspaceId, $file->getName(), $file->getType()]);
+    // the delete cascades to these
+    $this->rowsChangedIn('files', 'file_relations', 'unit_defs_attachments');
   }
 
   public function getFileById(string $fileId, string $type): ?FileData {
@@ -245,6 +254,7 @@ class WorkspaceDAO extends DAO {
   }
 
   public function updateUnitDefsAttachments(string $bookletName, array $attachments): void {
+    $this->rowsChangedIn('unit_defs_attachments');
     $this->_(
       'delete from unit_defs_attachments where workspace_id = :workspace_id and booklet_name = :booklet_name;',
       [
@@ -603,6 +613,7 @@ class WorkspaceDAO extends DAO {
   // Every relation stored here carries a resolved target: validation attaches it and reports an error when the
   // referenced file is missing, which makes the subject file invalid, and invalid files are never stored.
   public function storeRelations(File $file): void {
+    $this->rowsChangedIn('file_relations');
     /** @var FileRelation $relation */
     foreach ($file->getRelations() as $relation) {
 
@@ -763,6 +774,28 @@ class WorkspaceDAO extends DAO {
       "select workspace_hash from workspaces where id = :ws_id",
       [':ws_id' => $this->workspaceId]
     )['workspace_hash'];
+  }
+
+  /**
+   * Has the database count the rows of the tables this object wrote to since the last call. The query planner chooses
+   * how to run a query from these counts. Rows of a new workspace stay unknown to it until autovacuum counts again,
+   * which it does only after about a tenth of a table has changed: until then, it takes the workspace for empty and
+   * picks a plan that takes 100 ms instead of 5 ms, for example to start a test.
+   * Counting only the written tables matters: counting logins takes about 300 ms with 50.000 of them, which an upload
+   * of units or resources does not need to spend.
+   */
+  public function refreshPlannerStatistics(): void {
+    if (!$this->tablesWithChangedRows) {
+      return;
+    }
+    $this->_('analyze ' . implode(', ', array_keys($this->tablesWithChangedRows)));
+    $this->tablesWithChangedRows = [];
+  }
+
+  private function rowsChangedIn(string ...$tables): void {
+    foreach ($tables as $table) {
+      $this->tablesWithChangedRows[$table] = true;
+    }
   }
 
   public function setWorkspaceHash(string $hash): void
