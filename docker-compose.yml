@@ -55,6 +55,11 @@ services:
   broadcaster:
     image: iqbberlin/testcenter-broadcaster:current
     <<: *restart-policy
+    depends_on:
+      - cache-server
+    environment:
+      # the backend publishes the changes of test sessions on the cache server (Redis pub/sub)
+      <<: *env-redis
     logging:
       options:
         <<: *env-logging-conf

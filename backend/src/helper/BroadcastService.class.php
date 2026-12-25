@@ -23,22 +23,41 @@ class BroadcastService {
     return ($response !== null) ? $bsToken : null;
   }
 
-  static function sessionChange(SessionChangeMessage $sessionChange): ?string {
-    return BroadcastService::send('push/session-change', json_encode($sessionChange));
+  /**
+   * Session changes travel through Redis pub/sub instead of HTTP: they are by far the most frequent messages, one with
+   * nearly every save of a test taker. Publishing takes well under a millisecond, opens no connection and does not
+   * wait for the broadcaster, so a slow or failed broadcaster cannot hold the requests of the test takers. A change
+   * published while the broadcaster is not subscribed is lost; a group monitor gets the full state of its sessions
+   * from the backend whenever it connects.
+   */
+  const SESSION_CHANGES_CHANNEL = 'broadcaster:session-changes';
+
+  static function sessionChange(SessionChangeMessage $sessionChange): void {
+    BroadcastService::publishSessionChanges([$sessionChange]);
   }
 
   /**
-   * Sends the given session changes to the broadcaster. An empty list is not sent.
-   *
-   * @param SessionChangeMessage[] $sessionChanges
-   * @return string|null the broadcaster's response, null if nothing was sent or the call failed
+   * @param SessionChangeMessage[] $sessionChanges An empty list is not sent.
    */
-  static function sessionChanges(array $sessionChanges): ?string {
-    if (empty($sessionChanges)) {
-      return null;
+  static function sessionChanges(array $sessionChanges): void {
+    if ($sessionChanges === []) {
+      return;
     }
 
-    return BroadcastService::send('push/session-changes', json_encode($sessionChanges));
+    BroadcastService::publishSessionChanges($sessionChanges);
+  }
+
+  /**
+   * @param SessionChangeMessage[] $sessionChanges
+   */
+  private static function publishSessionChanges(array $sessionChanges): void {
+    if (!SystemConfig::$broadcaster_url) {
+      return;
+    }
+
+    if (!CacheService::publish(BroadcastService::SESSION_CHANGES_CHANNEL, json_encode($sessionChanges))) {
+      error_log('Session changes not sent to the broadcaster: Redis is not configured or not reachable');
+    }
   }
 
   static function send(string $endpoint, string $message = '', string $verb = "POST"): ?string {

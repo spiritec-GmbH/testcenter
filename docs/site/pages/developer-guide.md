@@ -14,10 +14,13 @@ The application consists of these services, each in its own container:
   production nginx (`frontend/nginx.conf`).
 - **`backend`** (PHP with Slim, `backend/`) – the HTTP API. It validates and stores the uploaded test files in the
   workspaces and is the only service with access to the database, where it keeps logins, sessions, responses and
-  logs. It tells the broadcaster about every change of a test session.
+  logs. It publishes every change of a test session on the cache service (Redis pub/sub, channel
+  `broadcaster:session-changes`) and calls the broadcaster over HTTP for the rest, such as registering a monitor.
 - **`broadcaster`** (NestJS, `broadcaster/`) – keeps websocket connections to the browsers. It pushes session changes
-  to the group monitors and the monitors' commands, such as pausing a test, to the test takers. Optional: without it
-  the frontend polls instead.
+  to the group monitors and the monitors' commands, such as pausing a test, to the test takers. It receives the
+  session changes from Redis, so the backend never waits for it while saving; changes published while it is not
+  connected to Redis are lost, and a monitor gets the full state from the backend whenever it connects. Optional:
+  without it the frontend polls instead.
 - **`file-server`** (nginx, `file-server/`) – delivers the test resources, e.g. players and unit contents, straight
   from the backend's workspace files, so large downloads bypass PHP. It only delivers files to logged-in users,
   which it checks against access data the backend stores in the cache service. Optional: without it the backend
