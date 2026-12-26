@@ -314,6 +314,8 @@ CREATE TABLE logins (
 );
 
 CREATE INDEX logins_workspaces_id_fk_idx ON logins (workspace_id);
+-- duplicate checks on upload look up groups by name in all workspaces (WorkspaceDAO::findTakenGlobalIds())
+CREATE INDEX logins_group_name_idx       ON logins (group_name);
 
 
 -- =====================================================================

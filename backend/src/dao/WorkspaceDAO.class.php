@@ -34,33 +34,57 @@ class WorkspaceDAO extends DAO {
     return $workspace['name'];
   }
 
-  public function getGlobalIds(): array {
-    $globalIds = $this->_("
-      select
-        globalIds.id as id,
-        source,
-        workspace_id,
-        workspaces.name as workspace_name,
-        globalIds.type as type
-      from (
-        select name as id, source, workspace_id, 'login' as type from logins
-        union
-        select group_name as id, source, workspace_id, 'group' as type from logins group by group_name, source, workspace_id
-      ) as globalIds
-      left join workspaces on globalIds.workspace_id = workspaces.id
+  /**
+   * Where the given login names and group names are taken, in any workspace. Group names compare as their column does,
+   * without regard to case.
+   * @param list<string> $loginNames
+   * @param list<string> $groupNames
+   * @return list<array{id: string, type: 'login'|'group', source: string, workspace_id: int, workspace_name: ?string}>
+   */
+  public function findTakenGlobalIds(array $loginNames, array $groupNames): array {
+    if (!$loginNames and !$groupNames) {
+      return [];
+    }
+
+    $takenIds = $this->_(
+      "
+      SELECT
+        taken.id,
+        taken.type,
+        taken.source,
+        taken.workspace_id,
+        workspaces.name AS workspace_name
+      FROM (
+        SELECT name AS id, 'login' AS type, source, workspace_id
+          FROM logins
+          WHERE name = ANY(CAST(:login_names AS varchar[]))
+        UNION
+        SELECT group_name AS id, 'group' AS type, source, workspace_id
+          FROM logins
+          WHERE group_name = ANY(CAST(:group_names AS varchar[]))
+      ) AS taken
+        LEFT JOIN workspaces ON taken.workspace_id = workspaces.id
       ",
-      [],
+      [
+        ':login_names' => self::toArrayLiteral($loginNames),
+        ':group_names' => self::toArrayLiteral($groupNames)
+      ],
       true
     );
 
-    $arr = [];
+    return array_map(static fn(array $row): array => [
+      ...$row,
+      'workspace_id' => (int) $row['workspace_id']
+    ], $takenIds);
+  }
 
-    foreach ($globalIds as $globalId) {
-      $arr[$globalId['workspace_id']][$globalId['source']][$globalId['type']][] = $globalId['id'];
-      $arr[$globalId['workspace_id']]['/name/'] = $globalId['workspace_name'];
-    }
-
-    return $arr;
+  /** @param list<string> $values */
+  private static function toArrayLiteral(array $values): string {
+    $elements = array_map(
+      static fn(string $value): string => '"' . str_replace(['\\', '"'], ['\\\\', '\\"'], $value) . '"',
+      $values
+    );
+    return '{' . implode(',', $elements) . '}';
   }
 
   public function updateLoginSource(string $source, LoginArray $logins): array {
@@ -125,7 +149,7 @@ class WorkspaceDAO extends DAO {
     $this->_($sql, [], true);
     $this->rowsChangedIn('logins');
 
-    $this->updateValidUntilInPersonSession();
+    $this->updateValidUntilInPersonSession($source);
 
     return count($logins->asArray());
   }
@@ -830,22 +854,6 @@ class WorkspaceDAO extends DAO {
     );
   }
 
-  private function setSysCheckModeAccordingToTT(LoginArray $logins): void {
-    $enableSysCheckMode = SysCheckMode::TEST;
-    /** @var Login $login */
-    foreach ($logins as $login) {
-      if ($login->getMode() == 'sys-check-login') {
-        $enableSysCheckMode = SysCheckMode::SYSCHECK;
-        break;
-      }
-    }
-    $this->_(
-      "update workspaces set content_type = '$enableSysCheckMode->value' where id = :ws_id",
-      [':ws_id' => $this->workspaceId],
-      true
-    );
-  }
-
   public function setSysCheckMode(string $mode): void {
     $this->_(
       "update workspaces set content_type = :mode where id = :ws_id",
@@ -857,43 +865,39 @@ class WorkspaceDAO extends DAO {
     );
   }
 
+  /**
+   * A workspace whose valid Testtakers files have a login in mode `sys-check-login` is for system checks, one whose
+   * valid Testtakers files have none is for tests, and one without valid Testtakers files can be either.
+   * Logins can outlive their file's validity (a rescan stores an invalid file, but keeps its logins), so they only
+   * count with a valid file.
+   */
   public function updateContentTypeBasedOnRemainingTesttakers(): void {
-    $allLogins = new LoginArray();
-    
-    // Get all remaining testtakers files in this workspace
-    $testtakersFiles = $this->_(
-      "select name from files where workspace_id = :ws_id and type = 'Testtakers' and is_valid = true",
-      [':ws_id' => $this->workspaceId],
-      true
-    );
-    
-    if (!$testtakersFiles) {
-      $this->setSysCheckMode('mixed');
+    $found = $this->_("
+      SELECT
+        EXISTS(
+          SELECT 1 FROM files
+            WHERE workspace_id = :workspace_id_1 AND type = 'Testtakers' AND is_valid
+        ) AS has_testtakers,
+        EXISTS(
+          SELECT 1 FROM logins
+            JOIN files
+              ON files.workspace_id = logins.workspace_id
+                AND files.name = logins.source
+                AND files.type = 'Testtakers'
+                AND files.is_valid
+            WHERE logins.workspace_id = :workspace_id_2 AND logins.mode = 'sys-check-login'
+        ) AS has_sys_check_logins
+      ", [
+      ':workspace_id_1' => $this->workspaceId,
+      ':workspace_id_2' => $this->workspaceId
+    ]);
+
+    if (!$found['has_testtakers']) {
+      $this->setSysCheckMode(SysCheckMode::MIXED->value);
       return;
     }
-    
-    foreach ($testtakersFiles as $fileInfo) {
-      try {
-        $path = $this->workspaceDirectory->createSubdirectory('Testtakers')->createFilePath($fileInfo['name']);
-        $storageInfo = Storage::getDriver()->getFileInfo($path);
-        if (!$storageInfo) {
-          continue;
-        }
-        /** @var XMLFileTesttakers $testtakersFile */
-        $testtakersFile = Workspace::loadAndValidateFile($path, 'Testtakers', $storageInfo);
-        if ($testtakersFile->isValid()) {
-          $fileLogins = $testtakersFile->getAllLogins();
-          foreach ($fileLogins as $login) {
-            $allLogins->add($login);
-          }
-        }
-      } catch (Exception $e) {
-        // Skip invalid files
-        continue;
-      }
-    }
 
-    $this->setSysCheckModeAccordingToTT($allLogins);
+    $this->setSysCheckMode($found['has_sys_check_logins'] ? SysCheckMode::SYSCHECK->value : SysCheckMode::TEST->value);
   }
 
   public function fetchDependenciesForFile(string $name): ?array {
@@ -971,17 +975,24 @@ class WorkspaceDAO extends DAO {
     return $this->fetchFiles($sql, $replacements);
   }
 
-  private function updateValidUntilInPersonSession() {
+  /** Person sessions of the source's logins take over their logins' validity. */
+  private function updateValidUntilInPersonSession(string $source): void {
     $this->_(
       // postgres spells the multi-table update UPDATE ... FROM; the SET column must stay unqualified
-      "
-      update person_sessions ps
-      set valid_until = l.valid_to
-      from login_sessions ls
-        join logins l on ls.name = l.name
-      where ps.login_sessions_id = ls.id
-      ",
-      [],
+      '
+      UPDATE person_sessions ps
+      SET valid_until = l.valid_to
+      FROM login_sessions ls
+        JOIN logins l ON ls.name = l.name
+      WHERE ps.login_sessions_id = ls.id
+        AND l.source = :source
+        AND l.workspace_id = :workspace_id
+        AND ps.valid_until IS DISTINCT FROM l.valid_to
+      ',
+      [
+        ':source' => $source,
+        ':workspace_id' => $this->workspaceId
+      ],
       true
     );
   }

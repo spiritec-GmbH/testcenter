@@ -43,19 +43,44 @@ class WorkspaceDAOTest extends TestCase {
     return (int) $this->dbc->_('select reltuples from pg_class where relname = :table', [':table' => $table])['reltuples'];
   }
 
-  public function test_getGlobalIds(): void {
-    $expectation = [
-      1 => [
-        'testdata.sql' => [
-          'login' => ['future_user', 'monitor', 'sample_user', 'test', 'test-expired'],
-          'group' => ['sample_group']
-        ],
-        '/name/' => 'example_workspace'
-      ]
+  public function test_findTakenGlobalIds(): void {
+    $this->dbc->_(
+      "insert into workspaces (id, name, workspace_hash, content_type) values (2, 'other_workspace', '', 'mixed')"
+    );
+    $quotedLogin = 'a "quoted", {braced} \\ login';
+    (new WorkspaceDAO(2))->addLoginSource(
+      'other.xml',
+      new LoginArray(
+        new Login('Test', 'pw', 'run-hot-return', 'Other_Group', 'Other Group', []),
+        new Login($quotedLogin, 'pw', 'run-hot-return', 'Other_Group', 'Other Group', [])
+      )
+    );
+
+    $result = $this->dbc->findTakenGlobalIds(['test', 'unknown_login', $quotedLogin], [
+      'SAMPLE_GROUP',
+      'other_group',
+      'unknown_group'
+    ]);
+
+    $taken = static fn(string $id, string $type, string $source, int $wsId, string $wsName): array => [
+      'id' => $id,
+      'type' => $type,
+      'source' => $source,
+      'workspace_id' => $wsId,
+      'workspace_name' => $wsName
     ];
-    $result = $this->dbc->getGlobalIds();
-    // getGlobalIds() queries without `order by`, so neither the ids nor the keys have a fixed order
-    $this->assertSameIgnoringOrder($expectation, $result);
+    $this->assertSameIgnoringOrder(
+      [
+        // login names compare exactly: `Test` on workspace 2 is another login than `test`
+        $taken('test', 'login', 'testdata.sql', 1, 'example_workspace'),
+        $taken($quotedLogin, 'login', 'other.xml', 2, 'other_workspace'),
+        // group names compare without regard to case, and are found once per file
+        $taken('sample_group', 'group', 'testdata.sql', 1, 'example_workspace'),
+        $taken('Other_Group', 'group', 'other.xml', 2, 'other_workspace')
+      ],
+      $result
+    );
+    static::assertSame([], $this->dbc->findTakenGlobalIds([], []));
   }
 
   public function test_getWorkspaceName(): void {
@@ -257,6 +282,69 @@ class WorkspaceDAOTest extends TestCase {
     $this->dbc->addLoginSource('unit-test', $logins);
     $insertedLogins = $this->dbc->_("select count(*) as count from logins where source='unit-test'")['count'];
     static::assertEquals(4, $insertedLogins);
+  }
+
+  public function test_addLoginSource_updatesValidUntilOfTheSourcesPersonSessions(): void {
+    $this->dbc->addLoginSource(
+      'other.xml',
+      new LoginArray(
+        new Login('other_login', 'pw', 'run-hot-return', 'sample_group', 'Sample Group', [], 1, 1900000000)
+      )
+    );
+    $this->dbc->_("
+      insert into login_sessions (name, workspace_id, group_name, token)
+        values ('other_login', 1, 'sample_group', 'other_login_token')
+    ");
+    $this->dbc->_("
+      insert into person_sessions (code, login_sessions_id, valid_until, token, name_suffix)
+        select 'zzz', id, '2001-01-01 00:00:00+00', 'other-person-token', '' from login_sessions where name = 'other_login'
+    ");
+
+    $this->dbc->updateLoginSource(
+      'testdata.sql',
+      new LoginArray(
+        new Login('sample_user', 'pw', 'run-hot-return', 'sample_group', 'Sample Group', [], 1, 1800000000)
+      )
+    );
+
+    $validUntil = $this->dbc->_("
+      select person_sessions.code, person_sessions.valid_until
+        from person_sessions join login_sessions on person_sessions.login_sessions_id = login_sessions.id
+        where login_sessions.name in ('sample_user', 'other_login')
+        order by person_sessions.code
+      ", [], true);
+    static::assertSame(
+      [
+        ['code' => 'xxx', 'valid_until' => '2027-01-15 08:00:00+00'],
+        ['code' => 'yyy', 'valid_until' => '2027-01-15 08:00:00+00'],
+        // a login of another source keeps its sessions' validity, even where it differs
+        ['code' => 'zzz', 'valid_until' => '2001-01-01 00:00:00+00']
+      ],
+      $validUntil
+    );
+  }
+
+  public function test_updateContentTypeBasedOnRemainingTesttakers(): void {
+    $contentType = fn(): string => $this->dbc->_('select content_type from workspaces where id = 1')['content_type'];
+    $this->dbc->_("update workspaces set content_type = 'test' where id = 1");
+
+    $this->dbc->updateContentTypeBasedOnRemainingTesttakers();
+    static::assertSame('mixed', $contentType(), 'no Testtakers file');
+
+    $this->dbc->_("
+      insert into files (workspace_id, name, id, label, description, type, modification_ts, is_valid, size)
+        values (1, 'testdata.sql', 'TESTDATA.SQL', 'l', 'd', 'Testtakers', '2023-01-16 09:00:00+01:00', true, 1)
+    ");
+    $this->dbc->updateContentTypeBasedOnRemainingTesttakers();
+    static::assertSame('test', $contentType(), 'no login for system checks');
+
+    $this->dbc->_("update logins set mode = 'sys-check-login' where name = 'sample_user'");
+    $this->dbc->updateContentTypeBasedOnRemainingTesttakers();
+    static::assertSame('sysCheck', $contentType(), 'a login for system checks');
+
+    $this->dbc->_("update files set is_valid = false where name = 'testdata.sql'");
+    $this->dbc->updateContentTypeBasedOnRemainingTesttakers();
+    static::assertSame('mixed', $contentType(), 'logins of an invalid file do not count');
   }
 
   public function test_lockWorkspace(): void {

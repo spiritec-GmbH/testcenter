@@ -18,6 +18,7 @@ class VfsForTest {
   /** the storage root of the unit tests, as the bootstrap configures it */
   const string dataDir = 'vfs://root/data';
 
+  /** logins and groups as the database holds them: workspace id => source => type => ids */
   const globalIds = [
     '1' => [
       '/name/' => 'sample_workspace',
@@ -72,6 +73,38 @@ class VfsForTest {
       ]
     ]
   ];
+
+  /** Answers WorkspaceDAO::findTakenGlobalIds() from VfsForTest::globalIds */
+  static function findTakenGlobalIds(array $loginNames, array $groupNames): array {
+    $fold = static fn(string $id): string => mb_convert_case($id, MB_CASE_FOLD, 'UTF-8');
+    $groupNames = array_map($fold, $groupNames);
+    $taken = [];
+    foreach (self::globalIds as $workspaceId => $sources) {
+      foreach ($sources as $source => $ids) {
+        if ($source === '/name/') {
+          continue;
+        }
+        $isLoginSought = static fn(string $id): bool => in_array($id, $loginNames, true);
+        $isGroupSought = static fn(string $id): bool => in_array($fold($id), $groupNames, true);
+        $found = [
+          'login' => array_filter($ids['login'] ?? [], $isLoginSought),
+          'group' => array_filter($ids['group'] ?? [], $isGroupSought)
+        ];
+        foreach ($found as $type => $foundIds) {
+          foreach ($foundIds as $id) {
+            $taken[] = [
+              'id' => $id,
+              'type' => $type,
+              'source' => (string) $source,
+              'workspace_id' => (int) $workspaceId,
+              'workspace_name' => $sources['/name/']
+            ];
+          }
+        }
+      }
+    }
+    return $taken;
+  }
 
   static function setUpBeforeClass(): void {
     ini_set('max_execution_time', 30);
