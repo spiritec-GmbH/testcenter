@@ -55,53 +55,18 @@ class XMLFileTesttakers extends XMLFile {
   }
 
   private function checkIfIdsAreUsedInOtherFiles(WorkspaceCache $workspaceCache): void {
-    $loginList = $this->getAllLoginNames();
-    $groupList = array_keys($this->getGroups());
+    $takenIds = $workspaceCache->claimGlobalIds(
+      $this->getName(),
+      $this->getAllLoginNames(),
+      array_map('strval', array_keys($this->getGroups()))
+    );
 
-    $workspaceCache->addGlobalIdSource($this->getName(), 'login', $loginList);
-    $workspaceCache->addGlobalIdSource($this->getName(), 'group', $groupList);
-
-    foreach ($workspaceCache->getGlobalIds() as $workspaceId => $sources) {
-      foreach ($sources as $source => $globalIdsByType) {
-        if ($source == '/name/') {
-          continue;
-        }
-        if (($source == $this->getName()) and ($workspaceId == $workspaceCache->getId())) {
-          continue;
-        }
-
-        $this->reportDuplicates(
-          'login',
-          array_intersect($loginList, array_values($globalIdsByType['login'])),
-          $source,
-          $workspaceCache->getId(),
-          $workspaceId,
-          $sources['/name/'] ?? 'unknown'
-        );
-        $this->reportDuplicates(
-          'group',
-          array_intersect($groupList, array_values($globalIdsByType['group'])),
-          $source,
-          $workspaceCache->getId(),
-          $workspaceId,
-          $sources['/name/'] ?? 'unknown'
-        );
-      }
-    }
-  }
-
-  private function reportDuplicates(
-    string $type,
-    array $duplicates,
-    string $otherFileName,
-    int $thisWsId,
-    int $otherWsId,
-    string $workspaceName
-  ): void {
-    foreach ($duplicates as $duplicate) {
-      $location = ($thisWsId !== $otherWsId) ? "on workspace `$workspaceName` " : '';
-      $location .= "in file `$otherFileName`";
-      $this->report('error', "Duplicate $type: `$duplicate` - also $location");
+    foreach ($takenIds as $takenId) {
+      $location = $takenId['workspace_id'] !== $workspaceCache->getId()
+        ? 'on workspace `' . ($takenId['workspace_name'] ?? 'unknown') . '` '
+        : '';
+      $location .= "in file `{$takenId['source']}`";
+      $this->report('error', "Duplicate {$takenId['type']}: `{$takenId['id']}` - also $location");
     }
   }
 

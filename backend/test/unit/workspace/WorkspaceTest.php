@@ -88,9 +88,7 @@ class WorkspaceTest extends TestCase {
         }
         return [$conditions['type'] => [$conditions['name'] => VfsForTest::loadAndValidateFile($path, $conditions['type'])]];
       });
-    $this->workspaceDaoMock
-      ->allows('getGlobalIds')
-      ->andReturn(VfsForTest::globalIds);
+    $this->workspaceDaoMock->allows('findTakenGlobalIds')->andReturnUsing(VfsForTest::findTakenGlobalIds(...));
     $this->workspaceDaoMock
       ->allows('deleteAssetAssignmentSource')
       ->andReturn(0);

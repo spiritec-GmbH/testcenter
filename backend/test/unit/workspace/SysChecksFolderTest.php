@@ -17,10 +17,7 @@ class SysChecksFolderTest extends TestCase {
   }
 
   function setUp(): void {
-    $workspaceDaoMock = Mockery::mock('overload:' . WorkspaceDAO::class);
-    $workspaceDaoMock->allows([
-      'getGlobalIds' => VfsForTest::globalIds
-    ]);
+    Mockery::mock('overload:' . WorkspaceDAO::class);
     VfsForTest::setUp();
     $this->folder = new SysChecksFolder(1);
   }

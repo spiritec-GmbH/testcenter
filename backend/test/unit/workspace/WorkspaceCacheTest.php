@@ -23,9 +23,7 @@ class WorkspaceCacheTest extends TestCase {
     require_once "test/unit/mock-classes/PasswordMock.php";
 
     $workspaceDaoMock = Mockery::mock('overload:' . WorkspaceDAO::class);
-    $workspaceDaoMock->allows([
-      'getGlobalIds' => VfsForTest::globalIds
-    ]);
+    $workspaceDaoMock->allows('findTakenGlobalIds')->andReturnUsing(VfsForTest::findTakenGlobalIds(...));
     SystemConfig::$xmlSchema_validation = true;
     VfsForTest::setUp(true);
     $this->workspaceCache = new WorkspaceCache(new Workspace(1));
@@ -270,5 +268,43 @@ class WorkspaceCacheTest extends TestCase {
     $widget = VfsForTest::loadAndValidateFile("ws_1/Resource/{$fileName}", 'Resource');
     $this->workspaceCache->addFile('Resource', $widget);
     return $widget;
+  }
+
+  function test_claimGlobalIds(): void {
+    $workspaceCache = new WorkspaceCache(new Workspace(1));
+    $taken = static fn(string $id, string $type, string $source, int $wsId, ?string $wsName): array => [
+      'id' => $id,
+      'type' => $type,
+      'source' => $source,
+      'workspace_id' => $wsId,
+      'workspace_name' => $wsName
+    ];
+
+    static::assertSame(
+      [
+        $taken('test', 'login', 'SAMPLE_TESTTAKERS.XML', 1, 'sample_workspace'),
+        // groups compare without regard to case, and are reported as the claiming file spells them
+        $taken('Sample_Group', 'group', 'SAMPLE_TESTTAKERS.XML', 1, 'sample_workspace'),
+        $taken('ANOTHER_GROUP', 'group', 'testtakers-duplicate-login-name-cross-ws.xml', 1, 'sample_workspace'),
+        $taken('ANOTHER_GROUP', 'group', 'testtakers-duplicate-login-name-cross-ws.xml', 2, 'other_sample_workspace')
+      ],
+      $workspaceCache->claimGlobalIds('new.xml', ['test', 'unknown_login'], ['Sample_Group', 'ANOTHER_GROUP']),
+      'stored files'
+    );
+
+    static::assertSame(
+      [
+        $taken('test', 'login', 'new.xml', 1, null),
+        $taken('sample_group', 'group', 'new.xml', 1, null)
+      ],
+      $workspaceCache->claimGlobalIds('SAMPLE_TESTTAKERS.XML', ['test'], ['sample_group']),
+      'a file claimed before, but not the stored version of the claiming file itself'
+    );
+
+    static::assertSame(
+      [],
+      $workspaceCache->claimGlobalIds('another.xml', ['test-review'], ['review_group']),
+      'not the stored versions of files claimed before, as they are replaced'
+    );
   }
 }
